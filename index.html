@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estrato · simulador de semestres</title>
+<meta name="claude:search" content="Estrato, simulador de semestres universitarios con la malla de Ingeniería Civil de Minas de la Universidad de La Serena (plan nuevo y antiguo). Marcas los ramos aprobados, ves la malla con colores por año y, si quieres, qué ramo abre a cuál; luego simulas varios planes de semestres y TAI y comparas el egreso estimado. Tres temas: sistema, claro crema y noche ciruela; perfil local con nombre y respaldo.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<script>try{document.documentElement.style.colorScheme=localStorage.getItem("sim-theme")==="dark"?"dark":"light"}catch(e){document.documentElement.style.colorScheme="light"}</script>
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#faf4e8,#1c1a17);--card:light-dark(#fffcf5,#27231f);--soft:light-dark(#f2e9d6,#221f1b);--ink:light-dark(#2a2118,#f3ece2);--mute:light-dark(#7a6c58,#b8ab98);--line:light-dark(#e6d9bd,#3d3731);
+--pri:light-dark(#b0502a,#f09a6e);--on:light-dark(#ffffff,#1c1a17);--pbg:light-dark(#f8e3d4,#46302a);
+--ok:light-dark(#3d7a2f,#9bd48a);--okbg:light-dark(#e9f2df,#26331f);--okl:light-dark(#bdd9a8,#3d5532);
+--bad:light-dark(#b8344a,#f4a3ad);--badbg:light-dark(#f9e3e1,#3f2326);--badl:light-dark(#efbcbc,#66333b);
+--ins:light-dark(#2f6f9f,#8cc0e8);--insbg:light-dark(#e6eff6,#1f2f3c);
+--cu:light-dark(#c98a0c,#f2c14e);--op:light-dark(#2f6f9f,#8cc0e8);
+--lk:light-dark(#eee5d0,#25221e);--lkl:light-dark(#d6c8a8,#45403a);--lkt:light-dark(#a1947c,#8c8273);
+--y1:light-dark(#d59a16,#f2c14e);--y2:light-dark(#c4582b,#f09a6e);--y3:light-dark(#6f8f2e,#b6d27a);--y4:light-dark(#3a76a8,#8cc0e8);--y5:light-dark(#a8445e,#ee9db2);--y6:light-dark(#7a6450,#c9b39b);
+--g1:light-dark(#0000,#c4582b24);--g2:light-dark(#0000,#d59a161c);--g3:light-dark(#0000,#6f8f2e18);
+--grad:linear-gradient(100deg,#d59a16,#c4582b 55%,#a8445e)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+html{scroll-padding-top:80px}
+body{background:radial-gradient(900px 520px at 0% -8%,var(--g1),#0000 65%),radial-gradient(800px 480px at 100% -6%,var(--g2),#0000 62%),radial-gradient(900px 600px at 50% 110%,var(--g3),#0000 60%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;transition:background .2s}
+h1,h2,h3{margin:0;line-height:1.1;letter-spacing:-.02em;font-family:"Space Grotesk",Inter,system-ui,sans-serif}
+.bd,.kp b,.lo,.sum b,.eg{font-family:"Space Grotesk",Inter,system-ui,sans-serif}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(3vw,16px)}
+.wide{max-width:1400px}
+.btn{min-height:44px;padding:0 18px;border-radius:6px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:var(--on)}
+.btn.pri:hover{color:var(--on);filter:brightness(1.07)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.lnkb{border:0;background:none;color:var(--mute);min-height:44px;padding:0 8px;font-size:15px;border-radius:6px}
+.lnkb:hover{color:var(--pri)}
+.x{border:0;background:none;color:var(--mute);min-width:44px;min-height:44px;border-radius:6px;font-size:22px;line-height:1}
+.x:hover{color:var(--bad);background:var(--badbg)}
+.scroll{overflow-x:auto}
+.emp{color:var(--mute);font-size:14px;padding:8px 0;margin:0}
+input[type=number],input[type=text],input[type=password],select,textarea{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{max-width:1400px;display:flex;align-items:center;gap:8px 18px;min-height:64px}
+.lo{font-weight:700;display:flex;align-items:center;gap:10px;white-space:nowrap}
+.lo i{width:24px;height:26px;flex:none;background:linear-gradient(#d59a16 0 34%,#c4582b 34% 67%,#7a6450 67%);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.lo b{font-weight:700;display:block;line-height:1.1}.lo small{display:block;font:500 11.5px/1.2 Inter,system-ui,sans-serif;color:var(--mute);letter-spacing:0}
+@media(max-width:760px){.lo span{display:none}}
+.steps{display:flex;gap:4px;margin:0 auto;overflow-x:auto;padding:4px 0}
+.steps button{flex:none;display:flex;align-items:center;gap:8px;border:0;background:none;min-height:44px;padding:0 12px;border-radius:5px;color:var(--mute);font-size:15px;font-weight:500}
+.steps button span{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);font-size:13px;font-weight:600}
+.steps button.on{color:var(--pri);background:var(--pbg)}
+.steps button.on span{background:var(--pri);border-color:var(--pri);color:var(--on)}
+.steps button.done span{border-color:var(--pri);color:var(--pri)}
+@media(max-width:700px){.steps button b{display:none}.steps button.on b{display:inline}}
+.me{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:5px;min-height:44px;padding:0 14px 0 6px;font-size:15px;font-weight:500;white-space:nowrap}
+.me i{width:32px;height:32px;border-radius:6px;background:var(--pri);color:#fff;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:14px}
+@media(max-width:600px){.me b{display:none}.me{padding:0 6px}}
+.top{height:3px;background:var(--line)}
+.top i{display:block;height:100%;width:0;background:var(--grad);transition:width .3s}
+.pg{padding:clamp(24px,4vw,48px) 0 24px}
+.pg h1{font-size:clamp(28px,3.6vw,40px);font-weight:700}
+.lead{color:var(--mute);margin:10px 0 22px;max-width:64ch}
+.foot{position:fixed;left:0;right:0;bottom:0;z-index:15;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+.foot .wrap{max-width:1400px;display:flex;align-items:center;gap:10px;min-height:68px}
+.foot .st{color:var(--mute);font-size:15px;margin-right:auto}
+.foot .st b{color:var(--ink)}
+</style>
+<style>
+.auth{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;display:grid;place-items:center;padding:24px 16px}
+.ac{width:min(440px,100%);display:grid;gap:14px}
+.ac .lo{justify-content:center;font-size:17px}
+.ac h1{font-size:clamp(28px,5vw,36px);font-weight:700;text-align:center}
+.ac>p{color:var(--mute);text-align:center;margin:0}
+.atab{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:6px;background:var(--soft);border:1px solid var(--line)}
+.atab button{border:0;background:none;min-height:42px;border-radius:6px;font-weight:600;color:var(--mute)}
+.atab button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0001}
+.af{display:grid;gap:12px;padding:20px;border-radius:6px;background:var(--card);border:1px solid var(--line)}
+.af label{display:grid;gap:6px;font-size:14px;font-weight:600}
+.af input{width:100%}
+.af .btn{width:100%;min-height:48px}
+.ulist{display:flex;flex-wrap:wrap;gap:6px}
+.ulist button{border:1px solid var(--line);background:var(--bg);border-radius:5px;min-height:36px;padding:0 12px;font-size:14px}
+.ulist button:hover{border-color:var(--pri);color:var(--pri)}
+.ac .sm{font-size:13px;color:var(--mute);text-align:center;margin:0}
+</style>
+<div class="auth" id="auth" hidden><div class="ac">
+  <div class="lo"><i></i><span><b>Estrato</b><small>simulador de semestres</small></span></div>
+  <h1 id="aT">¡Hola!</h1>
+  <p id="aL">Escribe tu nombre para empezar a simular tus semestres.</p>
+  <div class="af">
+    <div id="aULw" hidden><p class="sm" style="text-align:left;margin:0 0 6px">¿Eres una de estas personas?</p><div class="ulist" id="aUL"></div></div>
+    <form id="aF" novalidate style="display:grid;gap:12px">
+      <label>Tu nombre<input type="text" id="aU" maxlength="30" autocomplete="given-name" placeholder="Ej: Vicente"></label>
+      <div class="msg e" id="aM"></div>
+      <button class="btn pri" type="submit" id="aGo">Empezar</button>
+    </form>
+  </div>
+  <details class="rst"><summary>¿Vienes de otro computador o celular? Recupera tu avance</summary>
+    <p class="sm" style="text-align:left">Pega el código de respaldo que copiaste desde tu perfil en el otro dispositivo.</p>
+    <textarea id="aBk" aria-label="Código de respaldo" spellcheck="false" placeholder="MINASULS1:..."></textarea>
+    <div class="rowb"><button class="btn pri" type="button" id="aBkGo">Recuperar mi avance</button></div>
+    <div class="msg" id="aBkM"></div>
+  </details>
+  <p class="sm">Tu avance se guarda en este navegador. Para no perderlo o usarlo en otro dispositivo, guarda tu código de respaldo desde tu perfil.</p>
+  <p class="sm">Creado por <b>Vicente Matte</b> · Estudiante de UCN<br>Herramienta independiente y no oficial.</p>
+</div></div>
+<style>.rst{padding:4px 18px;border-radius:6px;background:var(--card);border:1px solid var(--line)}.rst summary{font-weight:600;color:var(--pri)}.rst textarea{margin-top:4px}.rst .rowb{margin-bottom:12px}</style>
+<nav>
+  <div class="wrap">
+    <div class="lo"><i></i><span><b>Estrato</b><small>simulador de semestres</small></span></div>
+    <div class="steps" id="steps">
+      <button type="button" data-go="1"><span>1</span><b>Mi avance</b></button>
+      <button type="button" data-go="2"><span>2</span><b>Malla y simulación</b></button>
+      <button type="button" data-go="3"><span>3</span><b>Resultado</b></button>
+      <button type="button" data-go="4" class="xnav"><span><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="3" cy="4" r="2"/><circle cx="13" cy="4" r="2"/><circle cx="8" cy="12.5" r="2"/><path d="M4.6 5.3 6.8 11M11.4 5.3 9.2 11M5 4h6"/></svg></span><b>Explorar malla</b></button>
+    </div>
+    <button type="button" class="me" id="meBtn" aria-haspopup="dialog"><i id="meI">?</i><b id="meN">Perfil</b></button>
+  </div>
+  <div class="top"><i id="pb"></i></div>
+</nav>
+
+<style>
+.inl{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 18px;color:var(--mute)}
+.lvl{margin-left:auto;padding:8px 14px;border-radius:5px;background:var(--pbg);color:var(--pri);font-weight:600;font-size:14px}
+.hi{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 16px;margin:0 0 20px;border-radius:6px;background:var(--card);border:1px solid var(--line)}
+.hi b{font-weight:600;margin-right:4px}
+.hi input{width:220px}
+.grid{position:relative;display:grid;grid-template-columns:repeat(10,minmax(112px,1fr));gap:9px;padding:2px 2px 8px}
+.gh{display:flex;align-items:center;gap:7px;flex-wrap:wrap;width:100%;border:0;background:none;color:var(--mute);font-size:13px;font-weight:600;text-align:left;padding:4px 2px 9px}
+.gh::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--yc)}
+button.gh{border-radius:5px}
+button.gh:hover{color:var(--pri)}
+button.gh small{display:block;width:100%;font-weight:400;font-size:12px;color:var(--pri);opacity:0;transition:opacity .15s}
+button.gh:hover small,button.gh:focus-visible small{opacity:1}
+.gh.now{color:var(--ink)}
+.mc{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:100%;min-height:74px;margin-bottom:9px;padding:11px 10px 9px;border:1px solid var(--line);border-radius:6px;background:var(--card);font-size:12.5px;font-weight:500;text-align:left;line-height:1.28;color:var(--ink);overflow:hidden;transition:opacity .15s,border-color .15s,box-shadow .15s,background .15s}
+.mc::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--yc)}
+.mc:hover{border-color:var(--yc)}
+.mc .stt{display:inline-flex;align-items:center;gap:4px;margin-top:auto;font-size:11.5px;font-weight:600;color:var(--mute)}
+.mc .stt svg{width:12px;height:12px;flex:none}
+.mc.ok{background:var(--okbg);border-color:var(--okl)}
+.mc.ok .stt{color:var(--ok)}
+.mc.bad{background:var(--badbg);border-color:var(--badl)}
+.mc.bad .stt{color:var(--bad)}
+.mc.ins,.mc.cur{background:var(--insbg);border:1.5px dashed var(--ins)}
+.mc.ins .stt,.mc.cur .stt{color:var(--ins)}
+.mc.av .stt{color:var(--yc)}
+.mc.lock{background:repeating-linear-gradient(135deg,transparent 0 7px,color-mix(in srgb,var(--lkl) 45%,transparent) 7px 8px),var(--lk);border-style:dashed;border-color:var(--lkl);color:var(--lkt)}
+.mc.lock::before{background:var(--lkl)}
+.mc.lock .stt{color:var(--lkt)}
+.mc .tg{position:absolute;right:7px;top:9px;font-size:10px;font-weight:700;padding:1px 6px;border-radius:5px;background:var(--ins);color:var(--on)}
+.mc .op{font-size:10.5px;color:var(--mute)}
+.mc .ab{position:absolute;right:7px;bottom:7px;font-size:10.5px;font-weight:700;color:var(--op)}
+.grid.foc .mc:not(.sel):not(.req):not(.dep){opacity:.38}
+.mc.sel{border-color:var(--pri);box-shadow:0 0 0 3px var(--pbg)}
+.mc.req{border-color:var(--cu);box-shadow:0 0 0 3px color-mix(in srgb,var(--cu) 28%,transparent)}
+.mc.dep{border-color:var(--op);box-shadow:0 0 0 3px color-mix(in srgb,var(--op) 24%,transparent)}
+.grid.rq .mc{cursor:pointer}
+.grid:not(.rq) .mc[data-k="2"]{cursor:default}
+.lnk{position:absolute;left:0;top:0;pointer-events:none;z-index:2;overflow:visible}
+.lnk path{fill:none;stroke-width:2}
+</style>
+<section class="pg" id="p1"><div class="wrap wide">
+  <h1 id="h1"></h1>
+  <p class="lead">Toca un ramo para cambiar su estado: <b>Aprobado</b> → <b>Cursando ahora</b> → <b>Reprobado</b> → sin marcar. Marca como “Cursando ahora” todos los ramos que tienes inscritos este semestre, sean del semestre que sean. Toca el título de un semestre para aprobar todo hasta ahí.</p>
+  <div class="hi" id="hiBox" hidden><b>¿Cómo te llamas?</b><input type="text" id="hiName" maxlength="30" placeholder="Tu nombre" aria-label="Tu nombre"><button type="button" class="btn pri" id="hiOk">Guardar</button><button type="button" class="lnkb" id="hiNo">Ahora no</button></div>
+  <div class="inl">Mi malla <select id="plan" aria-label="Malla"><option value="n">Plan nuevo · 10 semestres</option><option value="a">Plan antiguo 2503 · 12 semestres</option></select></div>
+  <div class="inl">Estoy cursando el <select id="per" aria-label="Periodo"><option value="1">1° semestre</option><option value="2">2° semestre</option></select> de <input id="anio" type="number" min="2015" max="2040" style="width:100px" aria-label="Año"><span class="lvl" id="lvl"></span></div>
+  <div class="scroll"><div class="grid" id="g1"></div></div>
+  <details class="nts" id="nts"><summary>Mis notas (opcional) <span id="avgS"></span></summary><p class="sm2">Agrega la nota final de tus ramos aprobados o reprobados para calcular tu promedio ponderado por créditos SCT.</p><div class="ngr" id="ngr"></div></details>
+</div></section>
+<style>
+.nts{margin-top:18px;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:4px 18px}
+.nts summary{font-weight:600;color:var(--ink)}
+.nts summary span{margin-left:8px;font-weight:500;color:var(--pri)}
+.sm2{font-size:14px;color:var(--mute);margin:0 0 12px}
+.ngr{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:8px 16px;padding-bottom:16px}
+.ngr label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;padding:6px 0;border-bottom:1px solid var(--line)}
+.ngr input{width:78px;min-height:38px;text-align:center}
+.ngr .bad{color:var(--bad)}
+</style>
+
+<style>
+.mis{padding:16px 18px;border-radius:6px;background:var(--card);border:1px solid var(--line);margin:0 0 18px}
+.mis .hd{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.mis .hd h2{font-size:18px;font-weight:700}
+.mis .hd small{margin-left:auto;color:var(--mute);font-size:13px;padding:2px 10px;border-radius:5px;background:var(--soft)}
+.scn{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 6px}
+.sc{flex:0 0 220px;position:relative;display:grid;gap:2px;text-align:left;padding:12px 14px;border-radius:6px;border:1px solid var(--line);background:var(--bg);min-height:78px}
+.sc b{font-weight:600;padding-right:56px}
+.sc small{color:var(--mute);font-size:12.5px}
+.sc.on{background:var(--ink);border-color:var(--ink);color:var(--bg);box-shadow:inset 5px 0 0 var(--pri)}
+.sc.on small{color:color-mix(in srgb,var(--bg) 78%,transparent)}
+.sc .ic{position:absolute;right:8px;top:8px;display:flex;gap:4px}
+.sc .ic button{width:28px;height:28px;border-radius:5px;border:0;background:color-mix(in srgb,var(--ink) 8%,transparent);color:inherit;display:grid;place-items:center;font-size:14px;line-height:1}
+.sc.on .ic button{background:#ffffff2e}
+.sc .ic .st.fv{color:#f5b301}
+.sc.nw{place-content:center;justify-items:center;border-style:dashed;color:var(--pri);font-weight:600}
+.scx{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:10px 0 0;color:var(--mute);font-size:14px}
+.scx input{width:200px;margin-left:6px}
+.two{display:grid;grid-template-columns:minmax(0,500px) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:1100px){.two{grid-template-columns:minmax(0,1fr)}}
+.mbx{position:sticky;top:80px;padding:14px;border-radius:6px;background:var(--card);border:1px solid var(--line);max-height:calc(100vh - 170px);overflow:auto}
+@media(max-width:1100px){.mbx{position:static;max-height:none}}
+.tbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px}
+.sims{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--mute);align-items:center}
+.sims span{display:inline-flex;align-items:center;gap:5px;color:var(--ink)}
+.lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--mute);margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.lg span{display:inline-flex;align-items:center;gap:6px}
+.lg i{width:11px;height:11px;border-radius:3px;border:1px solid var(--line)}
+.sw{margin-left:auto;display:inline-flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--bg);border-radius:5px;min-height:40px;padding:0 14px 0 8px;font-size:14px;font-weight:500}
+.sw i{position:relative;width:36px;height:20px;border-radius:999px;background:var(--line);transition:background .15s}
+.sw i::after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0003;transition:transform .15s}
+.sw[aria-pressed=true]{border-color:var(--pri);color:var(--pri)}
+.sw[aria-pressed=true] i{background:var(--pri)}
+.sw[aria-pressed=true] i::after{transform:translateX(16px)}
+.selb{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 6px 8px 12px;margin:0 0 10px;border-radius:6px;background:var(--bg);border:1px solid var(--pri);font-size:13px}
+.selb b{font-weight:600;margin-right:4px}
+.selb .lb{font-size:11.5px;font-weight:600;color:var(--mute);margin-left:4px}
+.pl{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:5px;font-size:12.5px;border:1px solid var(--line);background:var(--card)}
+.pl.n{border-color:var(--cu)}.pl.y{border-color:var(--okl);color:var(--ok)}.pl.o{border-color:var(--op)}
+.pl svg{width:11px;height:11px}
+.selb .x{margin-left:auto;min-width:34px;min-height:34px;font-size:18px}
+.hint{font-size:12.5px;color:var(--mute);margin:0 0 10px}
+.g2{grid-template-columns:repeat(10,minmax(88px,1fr));gap:6px}
+.g2 .gh{justify-content:center;padding:6px 0;margin-bottom:6px;border-radius:4px;background:color-mix(in srgb,var(--yc) 16%,var(--card));color:var(--ink);font-size:12px;font-weight:700}
+.g2 .gh::before{display:none}
+.g2 .gh.now{background:var(--yc);color:#fff}
+.g2 .mc{min-height:54px;margin-bottom:6px;padding:7px 7px 6px 10px;border-radius:4px;font-size:11px;font-weight:500;line-height:1.2;gap:3px;overflow:visible}
+.g2 .mc::before{left:0;right:auto;top:0;bottom:0;width:4px;height:auto;border-radius:4px 0 0 4px}
+.g2 .mc .stt{font-size:10.5px}
+.g2 .mc .stt svg{width:11px;height:11px}
+.g2 .mc .tg{top:-9px;right:-6px;clip-path:polygon(0 0,100% 0,100% 60%,80% 100%,0 100%);border-radius:2px;font-size:11.5px;font-weight:800;padding:2px 8px;min-width:30px;text-align:center;box-shadow:0 0 0 2px var(--card)}
+.g2 .mc.ins{border:2px dashed var(--sc,var(--ins));background:color-mix(in srgb,var(--sc,var(--ins)) 13%,var(--card))}
+.g2 .mc.ins .stt{color:var(--sc,var(--ins))}
+.g2 .mc.ins::before{background:var(--sc,var(--ins))}
+.mc .cr2{font-size:10px;color:var(--mute);font-weight:600}
+.mc.lock .cr2{color:var(--lkt)}
+.bd.bg{min-width:38px;height:28px;font-size:13px;font-weight:800;padding:0 9px}
+.kv{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.k{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:5px;background:var(--soft);color:var(--mute);border:1px solid var(--line)}
+.k.c{background:var(--pbg);color:var(--pri);border-color:transparent}
+.k.a{background:var(--badbg);color:var(--bad);border-color:transparent}
+.g2 .mc .on{position:absolute;left:-6px;top:-7px;width:18px;height:18px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:10px;font-weight:700;display:grid;place-items:center}
+.mc .an{position:absolute;left:8px;bottom:6px;font-size:9.5px;font-weight:700;color:var(--bad);display:none}.g2 .mc .an{display:block;left:auto;right:5px;bottom:3px}.g2 .mc.an2{}
+.pb2{display:inline-block;vertical-align:middle;margin-left:8px;font-size:14px;font-weight:600;letter-spacing:0;padding:5px 12px;border-radius:5px;background:var(--pbg);color:var(--pri)}
+.g2 .mc .ab{right:5px;bottom:4px;font-size:9.5px}
+</style>
+<section class="pg" id="p2"><div class="wrap wide">
+  <h1>Malla y simulación <span class="pb2" id="planB"></span></h1>
+  <p class="lead" style="margin-bottom:18px">Crea varias simulaciones, inscribe ramos semestre a semestre y mira cómo cambia tu malla al lado.</p>
+  <div class="mis" id="mis">
+    <div class="hd"><h2>Mis simulaciones</h2><small id="misN"></small></div>
+    <div class="scn" id="scn"></div>
+    <div class="scx"><label>Nombre <input type="text" id="scName" maxlength="30"></label><button type="button" class="lnkb" id="scDup">Duplicar</button><button type="button" class="lnkb" id="scSh">Compartir</button><button type="button" class="lnkb" id="scIm">Importar</button></div>
+  </div>
+  <div class="two">
+    <div>
+      <div class="sum" id="sum"></div>
+      <div id="acc"></div>
+      <div class="acts"><button class="btn" id="addS" type="button">+ Semestre</button><button class="btn" id="addV" type="button">+ TAI</button><button class="lnkb" id="undo" type="button">Deshacer</button></div>
+      <details class="adv">
+        <summary>Ajustes avanzados</summary>
+        <div class="advb">
+          <label>Nivel en que vas<select id="niv"></select></label>
+          <label>Máximo de créditos por semestre (SCT)<input id="max" type="number" min="5" max="60" style="width:90px"></label>
+          <label for="prer">Aplicar prerrequisitos y reglas de inscripción<input id="prer" type="checkbox"></label>
+          <label for="anual">Cada ramo se dicta una vez al año<input id="anual" type="checkbox"></label>
+          <details class="sctd"><summary>Editar créditos SCT por ramo</summary><p class="sm2">Por defecto cada ramo vale 5 SCT (30 SCT ÷ 6 ramos). Ajústalos con los créditos oficiales de tu plan.</p><div class="sctg" id="sctg"></div><button type="button" class="lnkb" id="sctR">Volver todos a 5</button></details>
+        </div>
+      </details>
+<style>
+.sctd summary{font-size:14px}
+.sctg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:4px 14px;max-height:340px;overflow:auto;padding:4px 2px}
+.sctg label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;padding:4px 0;border-bottom:1px solid var(--line)}
+.sctg input{width:64px;min-height:36px;text-align:center}
+.en{width:100%;min-height:36px;margin-top:6px;font-size:13.5px}
+.sctw{color:var(--bad);font-weight:600}
+</style>
+    </div>
+    <div class="mbx" id="mbx">
+      <div class="tbar"><div class="sims" id="simsL"></div><button type="button" class="sw" id="swReq" aria-pressed="false"><i></i>Ver prerrequisitos</button></div>
+      <p class="hint" id="reqHint" hidden>Toca un ramo: en naranjo lo que necesita y en azul lo que abre.</p>
+      <div class="selb" id="selb" hidden></div>
+      <div class="scroll"><div class="grid g2" id="g2"></div></div>
+      <div class="lg"><span><i style="background:var(--okbg);border-color:var(--okl)"></i>Aprobado</span><span><i style="background:var(--insbg);border:1.5px dashed var(--ins)"></i>Cursando / inscrito</span><span><i style="background:var(--badbg);border-color:var(--badl)"></i>Reprobado</span><span><i style="background:var(--card)"></i>Disponible</span><span><i style="background:var(--lk);border:1px dashed var(--lkl)"></i>Bloqueado</span><span><b class="on" style="position:static;display:inline-grid;width:16px;height:16px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:9px;place-items:center">2</b>Oportunidad</span></div>
+    </div>
+  </div>
+</div></section>
+<style>
+.sum{display:flex;flex-wrap:wrap;gap:6px 22px;padding:12px 16px;border-radius:6px;background:linear-gradient(120deg,color-mix(in srgb,var(--y1) 16%,var(--card)),color-mix(in srgb,var(--y2) 16%,var(--card)) 55%,color-mix(in srgb,var(--y3) 16%,var(--card)));margin:0 0 12px}
+.sum div{font-size:12.5px;color:var(--mute)}
+.sum b{display:block;font-size:18px;color:var(--ink)}
+.it{border:1px solid var(--line);border-radius:6px;margin-bottom:10px;background:var(--card);overflow:hidden}
+.it.open{border-color:color-mix(in srgb,var(--pri) 45%,var(--line))}
+.ih{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;min-height:56px;padding:8px 14px;border:0;background:none;text-align:left}
+.ih b{font-weight:600}
+.ih .mt{color:var(--mute);font-size:13px;margin-left:auto;white-space:nowrap}
+.chev{width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);margin:0 4px 4px;flex:none;transition:transform .15s}
+[aria-expanded=true]>.chev{transform:rotate(-135deg);margin-bottom:-4px}
+.bd{display:inline-grid;place-items:center;min-width:30px;height:24px;padding:0 9px 0 7px;border-radius:3px;clip-path:polygon(0 0,100% 0,100% 62%,78% 100%,0 100%);background:var(--pri);color:var(--on);font-size:11px;font-weight:700}
+.bd.h{background:var(--ink);color:var(--bg)}
+.bd.t{background:var(--y4);color:#fff}
+.dot{font-size:11.5px;font-weight:600;color:var(--bad);background:var(--badbg);padding:3px 9px;border-radius:5px;white-space:nowrap}
+.ib{padding:0 12px 12px}
+.note{font-size:13.5px;color:var(--mute);padding:9px 12px;border-radius:6px;background:var(--soft);margin:0 0 10px}
+.note.bad{color:var(--bad);background:var(--badbg)}
+.pz{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.pa{border-radius:6px;background:var(--soft);padding:10px;display:flex;flex-direction:column;gap:8px;min-height:120px}
+.pa h4{margin:0 0 2px;font-size:14px;font-weight:600}
+.lst{display:flex;flex-direction:column;gap:8px;max-height:330px;overflow:auto;padding-right:2px}
+.ci{position:relative;border-radius:6px;background:var(--card);border:1px solid var(--line);padding:9px 10px;font-size:13.5px;font-weight:500;line-height:1.25}
+.ci small{display:block;color:var(--mute);font-size:12px;font-weight:400;margin-top:2px}
+.ci .x{position:absolute;right:2px;top:2px;min-width:32px;min-height:32px;font-size:17px}
+.ci.pt{padding-right:34px}
+.ci .ag{margin-top:7px;min-height:34px;padding:0 12px;border-radius:4px;border:1px solid var(--pri);background:none;color:var(--pri);font-weight:600;font-size:13.5px}
+.ci .ag:disabled{border-color:var(--line);color:var(--mute);cursor:not-allowed}
+.ci .seg{margin-top:7px}
+.seg{display:inline-flex;padding:3px;border-radius:6px;background:var(--soft);border:1px solid var(--line)}
+.seg button{border:0;background:none;min-height:32px;padding:0 10px;border-radius:5px;font-size:13px;color:var(--mute);font-weight:500}
+.seg button.on.o{background:var(--ok);color:var(--on)}
+.seg button.on.r{background:var(--bad);color:var(--on)}
+.seg button.on.n{background:var(--card);color:var(--ink);box-shadow:0 1px 2px #0002}
+.row{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
+.row .nm{flex:1 1 180px;font-size:14px}
+.row .nm small{display:block;color:var(--mute);font-size:12px}
+.rmv{display:flex;justify-content:flex-end;margin-top:8px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+details.adv{margin-top:16px;border-top:1px solid var(--line);padding-top:6px}
+summary{cursor:pointer;color:var(--mute);min-height:44px;display:flex;align-items:center;font-size:15px}
+summary:hover{color:var(--pri)}
+.advb{display:grid;gap:12px;padding:6px 0 4px}
+.advb label{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px}
+.advb input[type=checkbox]{width:20px;height:20px;accent-color:var(--pri)}
+.exr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 10px;font-size:13px;color:var(--mute)}
+.exr span{flex:1 1 200px}
+.sw.sm{margin-left:0;min-height:38px;font-size:13.5px}
+.exb2{font-size:11.5px;font-weight:600;color:var(--y4);background:color-mix(in srgb,var(--y4) 14%,var(--card));padding:3px 9px;border-radius:5px;white-space:nowrap}
+.note.ex{background:color-mix(in srgb,var(--y4) 12%,var(--card));color:var(--ink)}
+.note.ex ul{margin:6px 0 10px;padding-left:18px}
+.note.ex li{margin:3px 0}
+.ci .exw{color:var(--y4)}
+.ci.exc{border-color:var(--y4);border-style:dashed}
+.cred{text-align:center;color:var(--mute);font-size:13.5px;padding:8px 16px 96px}
+.cred b{color:var(--ink);font-weight:600}
+</style>
+
+<style>
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:0 0 30px}
+.kp div{padding:16px 18px;border-radius:6px;background:var(--card);border:1px solid var(--line)}
+.kp b{display:block;font-size:clamp(22px,2.6vw,28px);font-weight:700;line-height:1.15}
+.kp span{font-size:14px;color:var(--mute)}
+.kp .big{background:var(--grad);border:0}
+.kp .big b,.kp .big span{color:#fff}
+.sh2{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:34px 0 12px}
+.sh2 h2{font-size:22px;font-weight:700}
+.sh2 small{color:var(--mute);font-size:14px}
+.pcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px}
+.pc{position:relative;display:grid;gap:4px;text-align:left;padding:16px 18px;border-radius:6px;border:1px solid var(--line);background:var(--card)}
+.pc:hover{border-color:var(--pri)}
+.pc.on{border:2px solid var(--pri);padding:15px 17px}
+.pc .nm{font-weight:600}
+.pc .eg{font-size:22px;font-weight:700;line-height:1.15}
+.pc .mt{font-size:13px;color:var(--mute)}
+.pc .br{height:8px;border-radius:5px;background:var(--soft);overflow:hidden;margin:8px 0 2px}
+.pc .br i{display:block;height:100%;border-radius:5px}
+.pc .fl{position:absolute;right:12px;top:12px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:5px;background:var(--okbg);color:var(--ok)}
+.pc .ad{font-size:13px;font-weight:600}
+.pc .ad.l{color:var(--bad)}.pc .ad.g{color:var(--ok)}
+.recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.rc{padding:16px 18px;border-radius:6px;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--c)}
+.rc b{display:block;font-weight:600;margin-bottom:4px}
+.rc p{margin:0 0 10px;font-size:15px;color:var(--mute)}
+.rc .cs{margin-bottom:10px}
+.cs{display:flex;flex-wrap:wrap;gap:6px}
+.cp{font-size:13px;padding:4px 10px;border-radius:5px;border:1px solid var(--line);background:var(--card)}
+.cp.ok{border-color:var(--okl);color:var(--ok);background:var(--okbg)}
+.cp.bad{border-color:var(--badl);color:var(--bad);background:var(--badbg)}
+.cp.pj{border-style:dashed;color:var(--mute);background:none}
+.cp.cur{border:1px dashed var(--ins);color:var(--ins);background:var(--insbg)}
+.side{display:grid;grid-template-columns:repeat(var(--n,1),minmax(250px,1fr));gap:12px;overflow-x:auto;padding:2px 2px 10px}
+.sdc{display:flex;flex-direction:column;gap:10px;min-width:250px}
+.sdh{display:grid;gap:2px;text-align:left;padding:12px 14px;border-radius:6px;border:1px solid var(--line);background:var(--card)}
+.sdh b{font-weight:600}.sdh span{font-size:13px;color:var(--mute)}
+.sdc.on .sdh{background:var(--ink);border-color:var(--ink);color:var(--bg);box-shadow:inset 5px 0 0 var(--pri)}.sdc.on .sdh span{color:color-mix(in srgb,var(--bg) 78%,transparent)}
+.sb{border-radius:6px;border:1px solid var(--line);background:var(--card);overflow:hidden}
+.sb.pj{border-style:dashed;background:none}
+.sbh{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--soft);font-size:13.5px;font-weight:600}
+.sbh small{margin-left:auto;color:var(--mute);font-weight:500;font-size:12px}
+.sbi{display:flex;align-items:center;gap:8px;padding:6px 10px;border-top:1px solid var(--line);font-size:13px}
+.sbi i{width:8px;height:8px;border-radius:50%;flex:none}
+.sbi small{margin-left:auto;color:var(--mute);font-size:11.5px}
+.sbi.bad{color:var(--bad);background:var(--badbg)}
+.road{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 12px;scroll-snap-type:x proximity}
+.stp{flex:0 0 210px;scroll-snap-align:start;border-radius:6px;border:1px solid var(--line);background:var(--card);padding:14px;display:flex;flex-direction:column;gap:8px}
+.stp.pj{border-style:dashed;background:none}
+.stp .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.stp .hd b{font-weight:600;font-size:15px}
+.stp .cs{flex-direction:column;align-items:flex-start}
+.stp.end{border:2px solid var(--ok);background:var(--okbg)}
+.stp.end b{color:var(--ok)}
+</style>
+<section class="pg" id="p3"><div class="wrap" style="max-width:1180px">
+  <h1 id="rT">Tu resultado</h1>
+  <p class="lead" id="rL"></p>
+  <div class="kp">
+    <div><b id="kAv">0%</b><span>avance</span></div>
+    <div><b id="kAp">0</b><span id="kApL">ramos aprobados</span></div>
+    <div><b id="kAt">—</b><span id="kAtL">frente al plan ideal</span></div>
+    <div id="kAvgW"><b id="kAvg">—</b><span>promedio (notas ingresadas)</span></div>
+    <div class="big"><b id="kEg">—</b><span id="kEgL">egreso estimado</span></div>
+  </div>
+  <div class="exb"><button type="button" class="btn pri" id="exV">Descargar PDF visual</button><button type="button" class="btn" id="exT">Descargar PDF en tabla</button><button type="button" class="lnkb" id="exSave">Guardar mi avance</button><span class="msg" id="exM"></span></div>
+<style>
+.exb{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-12px 0 8px}
+</style>
+  <div class="sh2"><h2>Tus simulaciones</h2><small>Toca una para ver su detalle</small></div>
+  <div class="pcs" id="pcs"></div>
+  <div class="sh2"><h2>Escenarios lado a lado</h2><small>Cada columna es una simulación, semestre por semestre</small></div>
+  <div class="side" id="side"></div>
+  <div class="sh2"><h2>Cómo tener un semestre perfecto</h2><small>Sugerencias según tu avance actual</small></div>
+  <div class="recs" id="recs"></div>
+  <div class="sh2"><h2 id="roadT">Tu camino</h2><small>Desliza para ver todos los periodos</small></div>
+  <div class="road" id="road"></div>
+  <p style="color:var(--mute);font-size:13px;margin-top:16px">La proyección llena cada semestre hasta el máximo de créditos (30 SCT por defecto), respeta prerrequisitos y supone que apruebas todo. Malla referencial; verifica siempre con tu Escuela.</p>
+</div></section>
+
+<div class="ov" id="shP" hidden><div class="pn" role="dialog" aria-modal="true" aria-label="Compartir simulación">
+  <button type="button" class="x cls" data-close aria-label="Cerrar">×</button>
+  <h2 id="shT">Compartir simulación</h2>
+  <p id="shL"></p>
+  <textarea id="shC" aria-label="Código de simulación" spellcheck="false"></textarea>
+  <div class="rowb"><button type="button" class="btn pri" id="shGo"></button></div>
+  <div class="msg" id="shM"></div>
+</div></div>
+<section id="rep" class="rep" aria-hidden="true"></section>
+<style>
+.rep{display:none}
+@media print{
+  @page{size:A4 landscape;margin:0}
+  html,body{margin:0!important;padding:0!important}
+  body{background:#fff!important;color:#1f1a14}
+  body>*:not(#rep){display:none!important}
+  .rep{display:block!important;padding:9mm 10mm;font:9pt/1.3 Inter,system-ui,sans-serif;color:#1f1a14;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .rep .top2{height:5pt;border-radius:4pt;background:linear-gradient(90deg,#d59a16,#c4582b 55%,#a8445e);margin:0 0 7pt}
+  .rep .hd2{display:flex;align-items:flex-end;justify-content:space-between;gap:10pt;margin:0 0 8pt}
+  .rep h1{font-size:17pt;margin:0;letter-spacing:-.02em}
+  .rep .sub{color:#6b6253;margin:2pt 0 0}
+  .rep .rk{display:flex;gap:6pt}
+  .rep .rk div{border-radius:7pt;padding:4pt 9pt;background:#fbefe2;text-align:right}
+  .rep .rk div:nth-child(2){background:#eef4ea}.rep .rk div:nth-child(3){background:#f5ece0}.rep .rk div:nth-child(4){background:#f3e8f0}
+  .rep .rk b{display:block;font-size:11pt}
+  .rep .rk span{font-size:7pt;color:#6b6253}
+  .rep .sc2{break-inside:avoid}
+  .rep .sc2+.sc2{break-before:page;padding-top:9mm}
+  .rep h2{font-size:12pt;margin:6pt 0 5pt;color:#9a4523;display:flex;gap:8pt;align-items:baseline}
+  .rep h2 small{font-size:8.5pt;color:#6b6253;font-weight:500}
+  .rep .lg2{display:flex;flex-wrap:wrap;gap:4pt 6pt;margin:0 0 7pt}
+  .rep .lg2 span{display:inline-flex;align-items:center;gap:4pt;font-size:7.5pt;padding:2pt 7pt;border-radius:999pt;border:1px solid #e6dfd0;background:#fff}
+  .rep .lg2 i{width:8pt;height:8pt;border-radius:2pt;display:inline-block}
+  .rep .lg2 .s{color:#fff;font-weight:700;border:none;background:var(--c)}
+  .rep .mg{display:grid;grid-template-columns:repeat(var(--ns),minmax(0,1fr));gap:4pt}
+  .rep .ch{font-size:7.5pt;font-weight:700;text-align:center;padding:3pt 0;border-radius:5pt;margin-bottom:4pt;color:#fff;background:var(--y)}
+  .rep .cd{position:relative;border:1px solid #e6dfd0;border-left:3pt solid var(--y);border-radius:5pt;padding:3pt 4pt 3pt 5pt;margin-bottom:4pt;background:#fff;min-height:30pt;break-inside:avoid}
+  .rep .cd b{display:block;font-size:6.9pt;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
+  .rep .cd i+b{padding-right:13pt}
+  .rep .cd small{display:block;font-size:6pt;color:#6b6253;margin-top:1pt}
+  .rep .cd i{position:absolute;right:2pt;top:2pt;font-style:normal;font-size:5.8pt;font-weight:800;color:#fff;background:var(--c);padding:0 3pt;border-radius:999pt}
+  .rep .cd.ok{background:#e9f2df;border-color:#bdd9a8;border-left-color:#3d7a2f}
+  .rep .cd.ok small{color:#3d7a2f}
+  .rep .cd.bad{background:#fde9e7;border-color:#f7c3c3;border-left-color:#d1304b}
+  .rep .cd.bad small{color:#d1304b}
+  .rep .cd.cur{background:#e6eff6;border:1px dashed #2f6f9f;border-left:3pt solid #2f6f9f}
+  .rep .cd.sim{background:color-mix(in srgb,var(--c) 13%,#fff);border-color:var(--c);border-left-color:var(--c)}
+  .rep .cd.simb{background:#fde9e7;border-color:var(--c);border-left-color:#d1304b}
+  .rep .cd.pj{background:#faf8f3;border:1px dashed #b8afa0;border-left:3pt dashed #b8afa0;color:#6b6253}
+  .rep .ft{margin-top:8pt;font-size:7pt;color:#8a8070;text-align:center}
+  body:not([data-pm=t]) .rep .rt{display:none}
+  body[data-pm=t] .rep .rv{break-before:page}
+  .rep .rt{page:tabla}
+  .rep .sc3{break-inside:auto}
+  .rep .sc3+.sc3{break-before:page}
+  .rep .rt h2{border-bottom:2pt solid #c4582b;padding-bottom:4pt}
+  .rep table{width:100%;border-collapse:separate;border-spacing:0;margin:0 0 4pt;font-size:9.5pt}
+  .rep th{background:#f6e8dc;color:#9a4523;text-align:left;padding:5pt 7pt;font-weight:700;font-size:8.5pt}
+  .rep th:first-child{border-radius:6pt 0 0 6pt}.rep th:last-child{border-radius:0 6pt 6pt 0}
+  .rep td{padding:4pt 7pt;border-bottom:1px solid #eee7da;vertical-align:top}
+  .rep tr{break-inside:avoid}
+  .rep td.pe{white-space:nowrap}
+  .rep td.pe span{display:inline-block;font-weight:700;font-size:8.5pt;padding:2pt 7pt;border-radius:999pt;color:#fff;background:var(--c)}
+  .rep .tot td{background:color-mix(in srgb,var(--c) 10%,#fff);font-weight:700;color:#3d352a;border-bottom:none}
+  .rep .tot td:first-child{border-radius:6pt 0 0 6pt}.rep .tot td:last-child{border-radius:0 6pt 6pt 0}
+  .rep .gap td{border:none;padding:3pt}
+  .rep tr.pj td{color:#7a7062;font-style:italic}
+  .rep .bad{color:#c0263f;font-weight:600}.rep .okc{color:#3d7a2f;font-weight:600}
+  .rep .num{text-align:right;white-space:nowrap}
+}
+@page tabla{size:A4 portrait;margin:0}
+</style>
+<section class="pg" id="p4"><div class="wrap wide">
+  <h1>Explora tu malla</h1>
+  <p class="lead">Toca cualquier ramo para ver todo lo que necesitas antes y todo lo que te abre después. Aquí solo exploras: no cambia tu avance.</p>
+  <div class="xtb">
+    <label class="xs"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg><input type="text" id="xq" placeholder="Buscar un ramo…" aria-label="Buscar un ramo" autocomplete="off"></label>
+    <div class="xseg" role="group" aria-label="Qué mostrar"><button type="button" data-xm="1" aria-pressed="true">Cadena completa</button><button type="button" data-xm="0" aria-pressed="false">Solo directos</button></div>
+    <button type="button" class="sw" id="xMine" aria-pressed="false"><i></i>Mostrar mi avance</button>
+  </div>
+  <div class="xw">
+    <div class="xg"><div class="scroll"><div class="grid g3" id="g3"></div></div>
+      <div class="xlg"><span><i style="background:var(--cu)"></i>Lo necesitas antes</span><span><i style="background:var(--op)"></i>Te lo abre</span><span><i style="background:var(--pri)"></i>Ramo elegido</span><span>Las flechas muestran el camino.</span></div></div>
+    <aside class="xi" id="xi"></aside>
+  </div>
+</div></section>
+<style>
+.xnav{margin-left:6px}
+.xnav span{border-style:dashed!important}
+.xtb{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 14px}
+.xs{display:flex;align-items:center;gap:8px;flex:1 1 260px;max-width:420px;padding:0 12px;min-height:46px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--mute)}
+.xs input{border:0;background:none;min-height:42px;padding:0;flex:1;outline:none}
+.xseg{display:inline-flex;padding:3px;border-radius:6px;background:var(--soft);border:1px solid var(--line)}
+.xseg button{border:0;background:none;min-height:38px;padding:0 14px;border-radius:4px;font-size:14px;font-weight:500;color:var(--mute)}
+.xseg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px #0002}
+.xw{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+@media(max-width:1100px){.xw{grid-template-columns:minmax(0,1fr)}}
+.xg{padding:14px;border-radius:6px;background:var(--card);border:1px solid var(--line);min-width:0}
+.g3{gap:8px}
+.g3 .gh{justify-content:center;padding:7px 0;margin-bottom:8px;border-radius:4px;background:color-mix(in srgb,var(--yc) 16%,var(--card));color:var(--ink);font-size:12.5px;font-weight:700}
+.g3 .gh::before{display:none}
+.g3 .mc{min-height:66px;cursor:pointer;font-size:12px;padding:9px 9px 8px 12px;border-radius:4px}
+.g3 .mc::before{left:0;right:auto;top:0;bottom:0;width:4px;height:auto}
+.g3 .mc .stt{font-size:10.5px}
+.g3 .mc>span:first-child{padding-right:20px}
+.g3 .mc .xn{position:absolute;right:6px;top:5px;font-size:10px;font-weight:700;color:var(--op)}
+.g3 .mc.xok{background:var(--okbg);border-color:var(--okl)}
+.g3.foc .mc:not(.xsel):not(.xa):not(.xd){opacity:.3;filter:saturate(.5)}
+.g3 .mc.xsel{border:2px solid var(--pri);box-shadow:0 0 0 4px color-mix(in srgb,var(--pri) 22%,transparent);transform:translateY(-1px)}
+.g3 .mc.xa{border-color:var(--cu);box-shadow:0 0 0 3px color-mix(in srgb,var(--cu) 22%,transparent)}
+.g3 .mc.xd{border-color:var(--op);box-shadow:0 0 0 3px color-mix(in srgb,var(--op) 22%,transparent)}
+.g3 .mc.xa.x1,.g3 .mc.xd.x1{border-width:2px}
+.g3 .mc.xhit{outline:2px dashed var(--pri);outline-offset:2px}
+.xlg{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;color:var(--mute)}
+.xlg span{display:inline-flex;align-items:center;gap:6px}
+.xlg i{width:14px;height:4px;border-radius:2px}
+.xi{position:sticky;top:80px;padding:18px;border-radius:6px;background:var(--card);border:1px solid var(--line);max-height:calc(100vh - 170px);overflow:auto}
+@media(max-width:1100px){.xi{position:static;max-height:none}}
+.xi h2{font-size:21px;font-weight:700;margin:0 0 4px}
+.xi .xm{font-size:13px;color:var(--mute);margin:0 0 12px}
+.xi .bar{height:5px;border-radius:2px;background:var(--yc);margin:-18px -18px 14px}
+.xi h3{font-size:13px;font-weight:700;margin:16px 0 8px;color:var(--mute);letter-spacing:.01em}
+.xst{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 4px}
+.xst div{padding:10px 12px;border-radius:5px;background:var(--soft)}
+.xst b{display:block;font:700 22px/1.1 "Space Grotesk",Inter,sans-serif}
+.xst span{font-size:12px;color:var(--mute)}
+.xli{display:flex;flex-direction:column;gap:6px}
+.xli button{display:flex;align-items:center;gap:8px;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:5px;padding:7px 10px;font-size:13.5px;min-height:38px}
+.xli button:hover{border-color:var(--pri)}
+.xli button i{width:4px;align-self:stretch;border-radius:2px;background:var(--c)}
+.xli button small{margin-left:auto;color:var(--mute);font-size:11.5px;white-space:nowrap}
+.xnote{font-size:13px;padding:9px 11px;border-radius:5px;background:var(--soft);color:var(--mute)}
+.xyou{font-size:13px;font-weight:600;padding:6px 10px;border-radius:5px;display:inline-block;margin:0 0 8px}
+</style>
+<p class="cred">Creado por <b>Vicente Matte</b> · Estudiante de UCN<br><span style="font-size:12px">Herramienta independiente y no oficial. Verifica siempre con tu Escuela.</span></p>
+
+<style>
+.ov{position:fixed;inset:0;z-index:40;background:#1a102066;display:flex;justify-content:flex-end}
+.pn{width:min(460px,100%);height:100%;overflow:auto;background:var(--bg);padding:24px 24px 40px;box-shadow:-10px 0 40px #0003}
+.pn h2{font-size:24px;font-weight:700;margin-bottom:6px}
+.pn h3{font-size:15px;font-weight:600;margin:22px 0 8px}
+.pn>p,.pn .sm{color:var(--mute);font-size:14px;margin:0 0 12px}
+.cls{float:right;margin:-8px -10px 0 0}
+.sv{margin-top:18px;padding:16px;border-radius:6px;background:color-mix(in srgb,var(--y1) 12%,var(--card));border:1px solid var(--line);border-left:4px solid var(--y1)}
+.sv ol{margin:4px 0 12px;padding-left:20px;font-size:14px}
+.sv li{margin:4px 0}
+.sv details summary{font-size:14px;min-height:36px}
+.thm{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.thm button{display:grid;gap:4px;justify-items:start;text-align:left;padding:12px;border-radius:6px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:500}
+.thm button[aria-pressed=true]{border:2px solid var(--pri);padding:11px}
+.thm b{font-size:15px}.thm small{font-size:12.5px;color:var(--mute)}
+.thm i{width:100%;height:54px;margin-bottom:6px;border-radius:4px;border:1px solid #0002}
+.rl{padding:14px 0;border-top:1px solid var(--line)}
+.rl b{display:block;margin-bottom:2px}
+.rl p{margin:0;font-size:15px}
+.rl small{color:var(--mute);font-size:13px}
+textarea{width:100%;min-height:88px;padding:10px 12px;font-size:13px;resize:vertical}
+.rowb{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.msg{font-size:14px;color:var(--ok);min-height:20px;margin-top:6px}
+.msg.e{color:var(--bad)}
+</style>
+<div class="ov" id="meP" hidden><div class="pn" role="dialog" aria-modal="true" aria-label="Perfil y ajustes">
+  <button type="button" class="x cls" data-close aria-label="Cerrar">×</button>
+  <h2>Tu perfil</h2>
+  <h3>Tu nombre</h3>
+  <input type="text" id="pName" maxlength="30" placeholder="Tu nombre" aria-label="Tu nombre" style="width:100%">
+  <div class="sv">
+    <h3 style="margin-top:0">Guarda tu avance</h3>
+    <p class="sm">Tu avance vive solo en este navegador. Con tu código de respaldo puedes recuperarlo en cualquier computador o celular, usando este mismo link.</p>
+    <ol>
+      <li>Toca <b>Copiar mi código</b>.</li>
+      <li>Guárdalo donde no se pierda: envíatelo por WhatsApp o correo.</li>
+      <li>En el otro dispositivo abre este link, toca <b>“¿Vienes de otro computador?”</b> en la pantalla de inicio y pega el código.</li>
+    </ol>
+    <div class="rowb"><button type="button" class="btn pri" id="bkCopy">Copiar mi código</button></div>
+    <div class="msg" id="bkMsg"></div>
+    <p class="sm" style="margin-top:8px">Saca un código nuevo cada vez que avances. Quien tenga tu código puede ver tus datos: no lo publiques en grupos.</p>
+    <details><summary>Pegar un código aquí</summary><textarea id="bk" aria-label="Código de respaldo" spellcheck="false"></textarea><div class="rowb"><button type="button" class="btn" id="bkLoad">Restaurar</button></div><p class="sm">Restaurar reemplaza el avance actual de esta persona.</p></details>
+  </div>
+  <h3>Apariencia</h3>
+  <div class="thm" id="thm">
+    <button type="button" data-t="light" aria-pressed="false"><i style="background:linear-gradient(#faf4e8 0 60%,#fffcf5 60%);box-shadow:inset 0 -6px 0 #c4582b"></i><b>Claro</b><small>Crema cálido</small></button>
+    <button type="button" data-t="dark" aria-pressed="false"><i style="background:radial-gradient(70px 30px at 0 0,#c4582b55,#0000),#1c1a17;box-shadow:inset 0 -6px 0 #f09a6e"></i><b>Noche</b><small>Grafito con cobre</small></button>
+  </div>
+  <h3>Personas en este dispositivo</h3>
+  <p class="sm">Si comparten este computador, cada persona tiene su propio avance.</p>
+  <div id="acList" class="ulist"></div>
+  <div class="rowb"><button type="button" class="btn" id="logout">Cambiar de persona</button></div>
+  <h3>Más</h3>
+  <div class="rowb"><button type="button" class="btn" id="oRules">Reglas de la ULS</button><button type="button" class="btn" id="reset">Empezar de cero</button></div>
+</div></div>
+<div class="ov" id="rules" hidden><div class="pn" role="dialog" aria-modal="true" aria-label="Reglas ULS">
+  <button type="button" class="x cls" data-close aria-label="Cerrar">×</button>
+  <h2>Reglas de la ULS</h2>
+  <p>Del Reglamento de Régimen de Estudio (D.E. N° 028/2010) y la Dirección de Docencia. Verifica la normativa vigente con tu Escuela.</p>
+  <div class="rl"><b>Tu nivel</b><p>Es el de la asignatura más baja que tengas pendiente.</p><small>Art. 8 y 39</small></div>
+  <div class="rl"><b>Orden de inscripción</b><p>Primero inscribes todos los ramos de tu nivel que se ofrezcan; después, hasta dos niveles más arriba si cumples requisitos y hay cupo.</p><small>Art. 41</small></div>
+  <div class="rl"><b>Carga</b><p>60 SCT al año, 30 por semestre (1 SCT ≈ 27 horas de trabajo). Máximo 32 horas pedagógicas semanales.</p><small>Art. 4 y 41</small></div>
+  <div class="rl"><b>Aprobación</b><p>Escala 1,0 a 7,0, nota mínima 4,0. El examen global pesa 40% de la nota final.</p><small>Art. 47 y 50</small></div>
+  <div class="rl"><b>Oportunidades</b><p>Si repruebas, cursas el ramo en segunda oportunidad. Reprobar en segunda es causal de eliminación; excepcionalmente existe una tercera oportunidad.</p><small>Art. 52</small></div>
+  <div class="rl"><b>Renuncia</b><p>Hasta dos asignaturas en las seis primeras semanas, con autorización del Director de Escuela, si van en primera oportunidad y son las de nivel más alto.</p><small>Art. 42</small></div>
+  <div class="rl"><b>TAI · Temporada Académica Intensiva</b><p>Inter semestre en verano (dic.–ene.) e invierno (jul.–ago.). Una sola asignatura, 100% de asistencia, para recuperar un ramo crítico reprobado el semestre anterior. La oferta cambia cada temporada.</p><small>Dirección de Docencia ULS</small></div>
+  <div class="rl"><b>Excepciones</b><p>Las excepciones al orden de inscripción las resuelve el Director de Escuela, y si debes cursar varias asignaturas reprobadas, la Dirección de Escuela define la carga que puedes tomar. Usa “Planificar con excepciones” para armar el caso y redactar la solicitud.</p><small>Art. 41 N° 2 y Art. 53</small></div>
+  <div class="rl"><b>Ramos anuales</b><p>Plan antiguo: solo los 8 ramos marcados “Anual” se dictan una vez al año; algunos ramos piden además tener aprobado un nivel completo (por ejemplo, “4° nivel”). Plan nuevo: el simulador supone que cada ramo se dicta solo en su semestre (impar o par). Puedes desactivarlo en “Ajustes avanzados”.</p></div>
+</div></div>
+
+<footer class="foot"><div class="wrap">
+  <span class="st" id="fst"></span>
+  <button type="button" class="btn" id="back">Atrás</button>
+  <button type="button" class="btn pri" id="next">Siguiente</button>
+</div></footer>
+
+<script>
+{
+const MN=[
+[["IC","Introducción al Cálculo",[]],["IA","Introducción al Álgebra",[]],["IM","Introducción Ing. Civil en Minas",[]],["TE","Estrategias de Aprendizaje para Ingeniería",[]]],
+[["CD","Cálculo Diferencial e Integral",["IC"]],["AL","Álgebra Lineal",["IA"]],["FN","Física Newtoniana",[]],["HB","Habilidades Comunicativas para Ingeniería",[]],["DP","Dibujo e Interpretación de Planos Mineros",[]],["HC","Herramientas Computacionales para Ingeniería",[]]],
+[["CV","Cálculo en Varias Variables",["CD"]],["ED","Ecuaciones Diferenciales",["CD","AL"]],["EM","Electromagnetismo",["FN"]],["QG","Química General",[]],["PI","Programación para Ingeniería",["HC"]],["IF","Infraestructura Minera",[]]],
+[["TD","Termodinámica",[]],["PE","Probabilidad y Estadística",[]],["GM","Geología y Mineralogía",[]],["ME","Mecánica Estática",["FN"]],["D1","Desafío de Proyecto de Ingeniería I",[]],["I1","Inglés para Ingeniería I",[]]],
+[["CN","Cálculos Numéricos para Ingeniería Civil",[]],["GE","Geología Estructural y Económica",["GM"]],["FE","Fundamentos de Economía",[]],["SM","Suelos y Macizos Rocosos",[]],["IO","Investigación de Operaciones",[]],["I2","Inglés para Ingeniería II",["I1"]]],
+[["MF","Mecánica de Fluidos",[]],["LE","Liderazgo Ético",[]],["MR","Mecánica de Rocas",["SM"]],["MX","Métodos de Explotación Minera",[]],["LM","Legislación Minera",[]],["P1","Procesos Metalúrgicos I",[]]],
+[["SV","Servicios a la Minería",[]],["P2","Procesos Metalúrgicos II",["P1"]],["PT","Perforación y Tronadura",[]],["PV","Preparación y Evaluación de Proyectos Mineros",[]],["MS","Minería Sustentable y Circular",[]]],
+[["CT","Carguío y Transporte",[]],["RO","Administración de Riesgos Operacionales",[]],["VM","Ventilación de Minas",[]],["EC","Economía Minera",[]],["D2","Desafío de Proyecto de Ingeniería II",["D1"]]],
+[["NM","Introducción y Gestión al Negocio Minero",[]],["CA","Minería Cielo Abierto",[]],["PL","Planificación Minera",[]],["E1","Electivo de Formación Profesional I",[]],["E2","Electivo de Formación Profesional II",[]]],
+[["PS","Proyecto Minería Subterránea",[]],["PC","Proyecto Minería Cielo Abierto",[]],["E3","Electivo de Formación Profesional III",[]],["E4","Electivo de Formación Profesional IV",[]]]
+];
+const MA=[
+[["23011","Cálculo Diferencial",[],10],["23012","Álgebra",[],8],["24013","Química General",[],8],["04014","Introducción a la Ingeniería Civil Minas",[],2,1],["05015","Taller de Estrategias de Aprendizaje para Ingenieros",[],2,1]],
+[["23021","Cálculo Integral",["23011"],8],["23022","Álgebra Lineal",["23012"],7],["22023","Física Newtoniana para Ingenieros",["23011"],10],["05024","Filosofía de las Ciencias de la Ingeniería",[],5]],
+[["23032","Ecuaciones Diferenciales",["23021","23022"],7],["07034","Fundamentos de Programación y Computación",["23022"],5],["23031","Cálculo Vectorial",["23021"],8],["03033","Dibujo de Ingeniería",["L1"],5],["05035","Taller de Habilidades Comunicativas para Ingenieros",["05024"],4]],
+[["03041","Termodinámica",["23032"],5],["23042","Estadística Aplicada",["23021"],6],["22043","Electromagnetismo",["22023","23031"],9],["01044","Mecánica Estática",["23031","22023"],7],["04045","Infraestructura Minera",["03033"],3,1]],
+[["23051","Métodos Numéricos",["23032"],7],["03052","Ingeniería de Materiales",["22023"],5],["22053","Óptica y Ondas",["22043"],5],["01054","Mecánica de Sólidos",["01044"],8],["42055","Inglés para Ingenieros I",["L4"],5]],
+[["05062","Fundamentos de la Economía",["L4"],5],["05063","Investigación de Operaciones",["23021","07034"],6],["03061","Mecánica de Fluidos",["03041","01054"],7],["04064","Geología y Mineralogía",["04045"],5],["04066","Innovación y Emprendimiento",["L4"],2],["42065","Inglés para Ingenieros II",["42055"],5]],
+[["04072","Topografía de Minas",["L5"],5],["04073","Carguío y Transporte",["05063"],5],["04071","Procesos Metalúrgicos",["04064"],6],["04074","Macizos Rocosos",["04064"],6],["04076","Ética Profesional",["04066"],3],["42075","Inglés para Ingenieros III",["42065"],5]],
+[["05082","Administración de Empresas",["05062"],5,1],["05081","Preparación y Evaluación de Proyectos",["05062"],5],["04083","Minería Sustentable",["04071"],5],["04084","Mecánica de Rocas",["04074","01054"],8],["04086","Liderazgo de la Profesión",["04076"],2],["42085","Inglés para Ingenieros IV",["42075"],5]],
+[["04092","Economía Minera",["05082"],5],["04095","Servicios a la Minería",["03061"],5],["04093","Minería Subterránea",["04073","04084"],7],["04091","Perforación y Tronadura",["04084"],7],["04094","Valorización de Recursos Minerales",["04074"],5],["04096","Taller de Trabajo en Equipo",["04086"],1]],
+[["04102","Gestión Minera",["04092"],5,1],["04105","Ventilación y Climatización de Minas",["04093","04095"],6],["04101","Administración de Riesgos Operacionales",["04093"],5],["04104","Modelación y Simulación Aplicada",["04072"],4],["04103","Proyecto de Minería Cielo Abierto",["L9"],6],["04106","Electivo de Especialidad I",["L8"],4]],
+[["04111","Proyecto de Título I",["L9"],12],["04113","Proyecto Minería Subterránea",["L9"],9],["04112","Gestión de Recursos Humanos",["04096"],5,1],["04114","Electivo de Especialidad II",["04106"],4]],
+[["04121","Proyecto de Título II",["04111"],18],["04122","Legislación Minera",["04101"],3,1],["04123","Planificación y Control de Minas",["04113"],6],["04124","Responsabilidad Social y Empresarial",["L10"],3,1]]
+];
+const PLANS={n:{t:"Plan nuevo · 10 semestres",M:MN,ann:false,elec:["E1","E2","E3","E4"]},a:{t:"Plan antiguo 2503 · 12 semestres",M:MA,ann:true,elec:["04106","04114"]}};
+const R=["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"];
+let M,C,ALL,T,NS,ELEC,PK=null;
+const reach={};
+function setPlan(k){if(k===PK)return;PK=k;const P=PLANS[k];M=P.M;C={};ALL=[];ELEC=P.elec;
+  M.forEach((s,i)=>s.forEach(([id,n,r,ct,an])=>{C[id]={id,n,n0:n,r:r.filter(x=>x[0]!=="L"),lv:+((r.find(x=>x[0]==="L")||"L0").slice(1)),ct:ct||0,an:!!an,s:i+1,d:[]};ALL.push(id)}));
+  ALL.forEach(id=>C[id].r.forEach(p=>C[p].d.push(id)));T=ALL.length;NS=M.length;for(const k2 in reach)delete reach[k2]}
+const lvOK=(id,A)=>!C[id].lv||ALL.every(x=>C[x].s>C[id].lv||A.has(x));
+const reqOK=(id,A)=>C[id].r.every(p=>A.has(p))&&lvOK(id,A);
+const offered=(id,t)=>!st.anual||(PLANS[PK].ann?(!C[id].an||C[id].s%2===t%2):C[id].s%2===t%2);
+const $=i=>document.getElementById(i);
+const SC=["#d9480f","#1c64d8","#7048e8","#c2187b","#d99a00","#0b8a9e","#8d5524","#c92a2a","#16325c","#495057"];
+const scol=i=>SC[i%SC.length];
+const bdg=(lab,i,big)=>`<span class="bd${big?" bg":""}" style="background:${scol(i)}">${lab}</span>`;
+const kv=id=>`<span class="kv"><span class="k">${R[C[id].s-1]} · ${C[id].s}° sem.</span><span class="k c">${SCT(id)} SCT</span>${C[id].an?'<span class="k a">Anual</span>':""}</span>`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const KEY="sim-minas-uls-v3";
+const IC={ok:'<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2l2.3 2.3 4.7-5"/></svg>',
+  lock:'<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="5.5" width="7" height="5" rx="1.2"/><path d="M4 5.5V4a2 2 0 014 0v1.5"/></svg>',
+  dot:'<svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="3" fill="currentColor"/></svg>',
+  x:'<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l6 6M9 3l-6 6"/></svg>'};
+
+/* ---------- estado ---------- */
+const def=()=>({v:6,maxC:30,plan:"n",byPlan:{},hoyR:{},step:1,name:"",askName:true,per:2,anio:2026,niv:1,max:6,prer:true,anual:true,est:{},scen:[{n:"Simulación 1",sims:[]}],cur:0,fav:0,showReq:false,sct:{},notas:{},eN:{}});
+function norm(s){const d=def();if(!s||typeof s!=="object"){setPlan("n");return d}
+  const o={...d,...s};o.plan=s.plan==="a"?"a":"n";setPlan(o.plan);o.byPlan=s.byPlan&&typeof s.byPlan==="object"?s.byPlan:{};
+  if(!Array.isArray(o.scen)||!o.scen.length)o.scen=[{n:"Simulación 1",sims:Array.isArray(s.sims)?s.sims:[]}];
+  o.scen=o.scen.map((c,j)=>({n:String(c&&c.n||"Simulación "+(j+1)).slice(0,30),sims:(Array.isArray(c&&c.sims)?c.sims:[]).filter(x=>x&&typeof x.plan==="object").map(x=>({t:x.t?1:0,ex:x.t&&x.ex?1:0,plan:Object.fromEntries(Object.entries(x.plan).filter(([id,v])=>C[id]&&(v===""||v==="ok"||v==="bad")))}))}));
+  o.cur=Math.max(0,Math.min(+o.cur||0,o.scen.length-1));o.fav=Math.max(0,Math.min(+o.fav||0,o.scen.length-1));delete o.simOpen;
+  o.est=Object.fromEntries(Object.entries(o.est||{}).filter(([id,v])=>C[id]&&(v==="ok"||v==="bad"||v==="cur")));o.hoyR=Object.fromEntries(Object.entries(s.hoyR||{}).filter(([id,v])=>o.est[id]==="cur"&&(v==="ok"||v==="bad")));
+  o.step=[1,2,3,4].includes(+o.step)?+o.step:(s.fase==="sim"?2:1);if(s.v!==6&&s.step===4)o.step=3;
+  o.per=+o.per===1?1:2;o.anio=Math.min(2045,Math.max(2000,+o.anio||2026));o.niv=Math.min(NS,Math.max(1,+o.niv||1));o.maxC=Math.min(60,Math.max(5,+o.maxC||30));delete o.max;
+  const clean2=(obj,f)=>Object.fromEntries(Object.entries(obj||{}).filter(([id,v])=>C[id]&&f(v)));o.sct=Object.fromEntries(Object.entries(clean2(s.sct,v=>+v>=1&&+v<=30)).map(([k,v])=>[k,+v]));o.notas=Object.fromEntries(Object.entries(clean2(s.notas,v=>+v>=1&&+v<=7)).map(([k,v])=>[k,+v]));o.eN=clean2(s.eN,v=>typeof v==='string');for(const k in o.eN)if(!ELEC.includes(k))delete o.eN[k];else o.eN[k]=o.eN[k].slice(0,40);o.prer=o.prer!==false;o.anual=o.anual!==false;o.name=String(o.name||"").slice(0,30);
+  delete o.sims;delete o.fase;delete o.v5;o.v=6;return o}
+setPlan("n");let st=def(),user=null;
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const UK="sim-users",SK="sim-session",DK=u=>"sim-data:"+u;
+const users=()=>{try{const o=JSON.parse(LS.get(UK)||"{}");return o&&typeof o==="object"?o:{}}catch(e){return {}}};
+const loadUser=u=>{try{st=norm(JSON.parse(LS.get(DK(u))||"null")||undefined)}catch(e){st=norm()}};
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({st,user}));
+const save=()=>{if(user)LS.set(DK(user),JSON.stringify(st))};
+const SCT=id=>st.sct[id]||C[id].ct||5;
+const sumSCT=ids=>ids.reduce((a,id)=>a+SCT(id),0);
+const applyNames=()=>ELEC.forEach(id=>{C[id].n=st.eN[id]?`${st.eN[id]} (${C[id].n0.replace("Electivo de Formación Profesional","Electivo")})`:C[id].n0});
+const hist=[];const push=()=>{hist.push(JSON.stringify(st));if(hist.length>80)hist.shift()};
+const ui={open:null,sel:null,resetArm:false};
+const S=()=>st.scen[st.cur].sims;
+
+/* ---------- lógica ---------- */
+function periods(sims){const out=[];let y=st.anio,r=st.per;
+  sims.forEach(x=>{if(!x.t)out.push(r===2?{y:y+1,t:0,v:"Verano"}:{y,t:0,v:"Invierno"});else{if(r===2){y++;r=1}else r=2;out.push({y,t:r})}});return out}
+const lastReg=sims=>{const P=periods(sims);for(let i=P.length-1;i>=0;i--)if(P[i].t)return P[i];return {y:st.anio,t:st.per}};
+const plab=p=>p.t===0?"TAI "+p.v+" "+p.y:p.t+"° semestre "+p.y;
+const tags=sims=>{let v=0,s=0;return sims.map(x=>x.t?"S"+(++s):"T"+(++v))};
+const lvl=A=>{let m=NS+1;ALL.forEach(id=>{if(!A.has(id))m=Math.min(m,C[id].s)});return m};
+const be=id=>{const e=st.est[id];return e==="cur"?(st.hoyR[id]||"cur"):e||""};
+const rawOK=()=>new Set(ALL.filter(id=>st.est[id]==="ok"));
+const baseOK=()=>new Set(ALL.filter(id=>be(id)==="ok"));
+function approvedBefore(sims,i){const A=baseOK();for(let k=0;k<i;k++)for(const [id,r] of Object.entries(sims[k].plan)){if(r==="bad")A.delete(id);else A.add(id)}return A}
+const curList=()=>ALL.filter(id=>st.est[id]==="cur");
+function prevBad(sims,i){for(let j=i-1;j>=0;j--)if(sims[j].t)return Object.keys(sims[j].plan).filter(id=>sims[j].plan[id]==="bad");return ALL.filter(id=>be(id)==="bad")}
+const lim=x=>x.t?st.maxC:1;
+/* cabe: TAI 1 ramo; semestre: no superar el máximo de SCT */
+const fits=(x,id)=>{const ids=Object.keys(x.plan);return x.t?(x.ex||sumSCT(ids)+SCT(id)<=st.maxC):ids.length<1};
+const isFull=x=>{const ids=Object.keys(x.plan);return x.t?!x.ex&&sumSCT(ids)>=st.maxC:ids.length>=1};
+/* motivos por los que un ramo necesita excepción en el periodo i */
+function exWhy(sims,i,id){const A=approvedBefore(sims,i),out=[],pr=periods(sims)[i],nv=lvl(A),miss=C[id].r.filter(p=>!A.has(p));
+  if(miss.length)out.push("sin aprobar "+miss.map(p=>C[p].n).join(" y "));
+  if(!lvOK(id,A))out.push(`sin el ${C[id].lv}° nivel aprobado`);
+  if(C[id].s>nv+2)out.push(`está ${C[id].s-nv} niveles sobre tu nivel (${nv}°)`);
+  if(st.anual&&!offered(id,pr.t))out.push("no se dicta en este semestre");
+  return out}
+function avail(sims,i){const A=approvedBefore(sims,i),x=sims[i];
+  if(!x.t)return prevBad(sims,i).filter(id=>!A.has(id)&&!(id in x.plan)).sort((a,b)=>C[a].s-C[b].s);
+  const pr=periods(sims)[i],nv=lvl(A);
+  const ok=ALL.filter(id=>!A.has(id)&&!(id in x.plan)&&(!st.prer||(reqOK(id,A)&&C[id].s<=nv+2))&&offered(id,pr.t)).sort((a,b)=>C[a].s-C[b].s);
+  if(!x.ex)return ok;
+  return ok.concat(ALL.filter(id=>!A.has(id)&&!(id in x.plan)&&!ok.includes(id)).sort((a,b)=>C[a].s-C[b].s))}
+function opp(sims,id,i){let n=st.est[id]?1:0;for(let k=0;k<=i;k++)if(id in sims[k].plan)n++;return n}
+const wasBad=(sims,id,i)=>{for(let k=0;k<i;k++)if(sims[k].plan[id]==="bad")return true;return be(id)==="bad"};
+function proj(A,p){let y=p.y,t=p.t;const done=new Set(A),plan=[];
+  while(done.size<T&&plan.length<30){if(t===2){y++;t=1}else t=2;const nv=lvl(done);
+    const av=ALL.filter(id=>!done.has(id)&&(!st.prer||(reqOK(id,done)&&C[id].s<=nv+2))&&offered(id,t)).sort((a,b)=>C[a].s-C[b].s).reduce((acc,id)=>{if(acc.c+SCT(id)<=st.maxC){acc.l.push(id);acc.c+=SCT(id)}return acc},{l:[],c:0}).l;
+    av.forEach(id=>done.add(id));plan.push({y,t,ids:av})}
+  return done.size>=T?plan:null}
+function evalS(sims){const A=approvedBefore(sims,sims.length),P=periods(sims),reg=sims.filter(x=>x.t).length;
+  if(A.size===T)return {A,P,pj:[],lab:plab(sims.length?P.at(-1):{y:st.anio,t:st.per}),n:reg,done:true};
+  const pj=proj(A,lastReg(sims));return {A,P,pj,lab:pj?plab(pj.at(-1)):"—",n:pj?reg+pj.length:null,done:false}}
+function clean(){for(const k in st.hoyR)if(st.est[k]!=="cur")delete st.hoyR[k];st.scen.forEach(c=>{const sims=c.sims;
+  for(let i=0;i<sims.length;i++){if(!sims[i].t&&i>0&&!sims[i-1].t){sims.splice(i,1);i--;continue}
+    const A=approvedBefore(sims,i),pb=sims[i].t?null:prevBad(sims,i),P0=periods(sims);
+    for(const id of Object.keys(sims[i].plan))if(A.has(id)||(sims[i].t&&!sims[i].ex&&((st.prer&&(!reqOK(id,A)||C[id].s>lvl(A)+2))||!offered(id,P0[i].t)))||(pb&&!pb.includes(id)))delete sims[i].plan[id];
+    const ks=Object.keys(sims[i].plan);if(!sims[i].t)ks.slice(1).forEach(id=>delete sims[i].plan[id]);else if(!sims[i].ex){let c=0;ks.forEach(id=>{c+=SCT(id);if(c>st.maxC){delete sims[i].plan[id];c-=SCT(id)}})}}})}
+const act=f=>{push();f();clean();render()};
+
+/* ---------- tarjetas ---------- */
+const short=n=>n.length>24?n.slice(0,22)+"…":n;
+function card(k,id,stt,o){o=o||{};const miss=o.miss||[];
+  const L={ok:[IC.ok,"Aprobado"],bad:[IC.x,"Por recuperar"],ins:[IC.dot,"Inscrito"],cur:[IC.dot,k===1?"Cursando ahora":"Cursando"],lock:[IC.lock,"Requiere "+(miss.length?(!C[miss[0]]?miss[0].slice(1)+"° nivel":esc(short(C[miss[0]].n)))+(miss.length>1?" +"+(miss.length-1):""):"")],av:[IC.dot,"Disponible"],"":["",""]}[stt];
+  const A={ok:"aprobado",bad:"por recuperar",ins:"inscrito",cur:"cursando ahora",lock:"bloqueado",av:"disponible","":"sin marcar"}[stt];
+  const lbl=k===2?({lock:"Bloqueado",av:"",ok:"Aprobado",bad:"Reprobado",ins:"Inscrito",cur:"Cursando"}[stt]):L[1];
+  return `<button type="button" class="mc ${stt}"${o.tc?` style="--sc:${o.tc}"`:""} data-k="${k}" data-id="${id}" aria-label="${esc(C[id].n)}, ${A}${stt==="lock"?", "+L[1]:""}" title="${esc(C[id].n)}${stt==="lock"?" · "+L[1].replace(/&[^;]+;/g,""):""}"${k===2?` aria-pressed="${ui.sel===id}"`:""}>${o.op>1?`<span class="on">${o.op}</span>`:""}${o.tag?`<span class="tg" style="background:${o.tc}">${o.tag}</span>`:""}<span>${esc(C[id].n)}</span>${lbl?`<span class="stt">${L[0]}${lbl}</span>`:""}${k===2?`<span class="cr2">${SCT(id)} SCT${C[id].an?" · Anual":""}</span>`:""}${o.ab?`<span class="ab">→${o.ab}</span>`:""}</button>`}
+const col=(i,inner,head)=>`<div style="--yc:var(--y${Math.floor(i/2)%6+1})">${head}${inner}</div>`;
+
+/* ---------- prerrequisitos ---------- */
+function drawSel(){const g=$("g2");g.querySelector("svg.lnk")?.remove();
+  g.querySelectorAll(".sel,.req,.dep").forEach(x=>x.classList.remove("sel","req","dep"));
+  const id=st.showReq&&st.step===2?ui.sel:null;g.classList.toggle("foc",!!id);
+  const bar=$("selb");if(!id){bar.hidden=true;return}
+  const f=x=>g.querySelector(`[data-id="${x}"]`);f(id)?.classList.add("sel");
+  C[id].r.forEach(p=>f(p)?.classList.add("req"));C[id].d.forEach(p=>f(p)?.classList.add("dep"));
+  if(g.offsetWidth){const gr=g.getBoundingClientRect(),pos=x=>{const r=f(x)?.getBoundingClientRect();return r?{l:r.left-gr.left,r:r.right-gr.left,y:r.top-gr.top+r.height/2}:null};
+    const path=(a,b,c,m)=>{if(!a||!b)return"";const x1=a.r+2,x2=b.l-7,dx=Math.max(18,(x2-x1)/2);return `<path d="M${x1},${a.y} C${x1+dx},${a.y} ${x2-dx},${b.y} ${x2},${b.y}" stroke="${c}" marker-end="url(#${m})"/>`};
+    const d=C[id].r.map(p=>path(pos(p),pos(id),"var(--cu)","ahI")).join("")+C[id].d.map(p=>path(pos(id),pos(p),"var(--op)","ahO")).join("");
+    g.insertAdjacentHTML("afterbegin",`<svg class="lnk" width="${g.scrollWidth}" height="${g.scrollHeight}" aria-hidden="true"><defs><marker id="ahI" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L8,4L0,8z" fill="var(--cu)"/></marker><marker id="ahO" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L8,4L0,8z" fill="var(--op)"/></marker></defs>${d}</svg>`)}
+  const A=evalS(S()).A;
+  const lvc=C[id].lv?`<span class="pl ${lvOK(id,A)?"y":"n"}">${lvOK(id,A)?IC.ok:""}${C[id].lv}° nivel aprobado</span>`:"";
+  const need=(C[id].r.length||C[id].lv)?lvc+C[id].r.map(p=>`<span class="pl ${A.has(p)?"y":"n"}">${A.has(p)?IC.ok:""}${esc(C[p].n)}</span>`).join(""):'<span class="pl">Sin prerrequisitos</span>';
+  const opens=C[id].d.length?C[id].d.map(p=>`<span class="pl o">${esc(C[p].n)}</span>`).join(""):'<span class="pl">No abre ramos</span>';
+  bar.innerHTML=`<b>${esc(C[id].n)}</b><span class="lb">Necesita</span>${need}<span class="lb">Abre</span>${opens}<button type="button" class="x" id="selX" aria-label="Quitar selección">×</button>`;bar.hidden=false}
+
+
+function promedio(){let s=0,w=0;for(const [id,n] of Object.entries(st.notas)){if(!["ok","bad"].includes(be(id)))continue;s+=n*SCT(id);w+=SCT(id)}return w?(s/w).toFixed(1).replace(".",","):""}
+function rowsExport(){const out=[["Simulación","Periodo","Tipo","Nivel","Ramo","SCT","Estado"]];
+  st.scen.forEach((c,ci)=>{const e=evalS(c.sims),P=periods(c.sims);if(ci)out.push([]);
+    const blk=(lab,tipo,ids,stt)=>{ids.slice().sort((a,b)=>C[a].s-C[b].s).forEach(id=>out.push([c.n,lab,tipo,`${C[id].s}° (${R[C[id].s-1]})`,C[id].n,SCT(id),stt(id)]));out.push([c.n,lab,"","","Total del periodo",sumSCT(ids),`${ids.length} ramo${ids.length===1?"":"s"}`])};
+    c.sims.forEach((x,i)=>blk(plab(P[i]),x.t?"Semestre":"TAI",Object.keys(x.plan),id=>(x.plan[id]==="bad"?"Reprobado":"Aprobado (simulado)")+(x.t&&x.ex&&exWhy(c.sims,i,id).length?" · excepción":"")));
+    (e.pj||[]).forEach(q=>blk(plab(q),"Proyección",q.ids,()=>"Proyectado"));
+    out.push([c.n,"Egreso estimado","","","",e.lab,""])});return out}
+/* ---------- resultado: ayudas ---------- */
+const nReach=id=>{if(reach[id]!=null)return reach[id];const s=new Set(),go=x=>C[x].d.forEach(d=>{if(!s.has(d)){s.add(d);go(d)}});go(id);return reach[id]=s.size};
+function idealLab(){let y=st.anio,t=st.per;for(let k=st.niv;k<NS;k++){if(t===2){y++;t=1}else t=2}return plab({y,t})}
+function recs(sims,A,ev){const out=[],base=approvedBefore(sims,0),cl=curList();
+  const pend=ALL.filter(id=>!A.has(id));
+  const pj0=proj(baseOK(),{y:st.anio,t:st.per});
+  if(pj0){const n0=pj0.length;out.push(`<div class="rc" style="--c:var(--y5)"><b>Semestre perfecto</b><p>Si apruebas todo lo que cursas y tomas la carga máxima (${st.maxC} SCT por semestre), egresarías el <strong>${esc(plab(pj0.at(-1)))}</strong>, en ${n0} semestre${n0===1?"":"s"} más.</p><button type="button" class="btn pri" data-sug="1">Crear simulación sugerida</button></div>`)}
+  const key=pend.filter(id=>C[id].d.length).sort((a,b)=>nReach(b)-nReach(a)||C[a].s-C[b].s).slice(0,4);
+  if(key.length)out.push(`<div class="rc" style="--c:var(--y4)"><b>Ramos clave</b><p>Son los que más ramos destraban. Apruébalos a tiempo para no atrasarte.</p><div class="cs">${key.map(id=>`<span class="cp">${esc(C[id].n)} · abre ${nReach(id)}</span>`).join("")}</div></div>`);
+  const nv=lvl(A),lp=lastReg(sims),nt=lp.t===2?1:2;
+  const adv=ALL.filter(id=>!A.has(id)&&C[id].s>nv&&C[id].s<=nv+2&&reqOK(id,A)&&offered(id,nt)).slice(0,6);
+  out.push(`<div class="rc" style="--c:var(--y2)"><b>Ramos que podrías adelantar</b>${adv.length?`<p>Después de lo que planificaste, cumples los requisitos de estos ramos de niveles superiores (solo tras inscribir los de tu nivel, Art. 41).</p><div class="cs">${adv.map(id=>`<span class="cp">${esc(C[id].n)} · ${C[id].s}°</span>`).join("")}</div>`:"<p>Por ahora no hay ramos de niveles superiores disponibles para adelantar en el próximo semestre.</p>"}</div>`);
+  const bad=ALL.filter(id=>!A.has(id)&&(be(id)==="bad"||sims.some(x=>x.plan[id]==="bad")));
+  if(bad.length)out.push(`<div class="rc" style="--c:var(--y3)"><b>Recupera lo reprobado</b><p>Puedes recuperar uno por TAI (verano o invierno) para no perder un semestre. Ojo: reprobar en segunda oportunidad es causal de eliminación.</p><div class="cs">${bad.map(id=>`<span class="cp bad">${esc(C[id].n)}</span>`).join("")}</div></div>`);
+  const und=cl.filter(id=>!st.hoyR[id]).length;
+  if(und)out.push(`<div class="rc" style="--c:var(--y1)"><b>Completa tu semestre en curso</b><p>Tienes ${und} ramo${und>1?"s":""} sin definir en “Hoy”. Márcalos para que la proyección sea más exacta.</p><button type="button" class="btn" data-go2="1">Ir a la simulación</button></div>`);
+  return out.join("")}
+
+/* ---------- render ---------- */
+function render(){
+  applyNames();
+  $("g1").style.gridTemplateColumns=`repeat(${NS},minmax(112px,1fr))`;$("g2").style.gridTemplateColumns=`repeat(${NS},minmax(88px,1fr))`;
+  if($("niv").options.length!==NS)$("niv").innerHTML=R.slice(0,NS).map((r,i)=>`<option value="${i+1}">${i+1}° semestre</option>`).join("");
+  $("plan").value=st.plan;$("planB").textContent=PLANS[st.plan].t;
+  const sims=S(),P=periods(sims),TG=tags(sims),ev=evalS(sims),A=ev.A;
+  ["p1","p2","p3","p4"].forEach((p,i)=>$(p).hidden=st.step!==i+1);
+  document.querySelectorAll("#steps button").forEach(b=>{const n=+b.dataset.go;b.className=n===st.step?"on":n<st.step?"done":"";b.setAttribute("aria-current",n===st.step?"step":"false")});
+  $("back").hidden=st.step===1;$("back").textContent=st.step===4?"Volver a la simulación":"Atrás";$("next").hidden=st.step>=3;$("next").textContent=st.step===2?"Ver resultado":"Siguiente";
+  $("meI").textContent=st.name?st.name.trim()[0].toUpperCase():"?";$("meN").textContent=st.name||"Perfil";
+  /* paso 1 */
+  const okB=baseOK(),nv0=Math.min(NS,lvl(rawOK()));
+  $("h1").textContent=st.name?`Hola, ${st.name}. ¿Dónde vas en la carrera?`:"¿Dónde vas en la carrera?";
+  $("hiBox").hidden=!(st.askName&&!st.name);
+  $("per").value=st.per;$("anio").value=st.anio;$("lvl").textContent=okB.size===T?"Malla completa":`Vas en ${nv0}° semestre`;
+  const gr=ALL.filter(id=>["ok","bad"].includes(be(id)));
+  $("ngr").innerHTML=gr.length?gr.map(id=>`<label><span class="${be(id)==="bad"?"bad":""}">${esc(C[id].n)}</span><input type="text" inputmode="decimal" maxlength="3" data-nota="${id}" value="${st.notas[id]??""}" placeholder="—" aria-label="Nota de ${esc(C[id].n)}"></label>`).join(""):'<p class="emp">Primero marca tus ramos aprobados o reprobados.</p>';
+  const avg=promedio();$("avgS").textContent=avg?`· promedio ${avg}`:"";
+  $("g1").innerHTML=M.map((sm,i)=>col(i,sm.map(([id])=>card(1,id,st.est[id]||"")).join(""),`<button type="button" class="gh" data-lv="${i+1}">${i+1}° semestre<small>Aprobar hasta aquí</small></button>`)).join("");
+  /* paso 2: malla */
+  const F={},opN={},tg={},tc={};
+  ALL.forEach(id=>{const e=be(id);if(e){F[id]=e;opN[id]=st.est[id]==="cur"?1:1}});
+  sims.forEach((x,i)=>Object.entries(x.plan).forEach(([id,r])=>{F[id]=r||"ins";opN[id]=(opN[id]||0)+1;tg[id]=TG[i];tc[id]=scol(i)}));
+  $("swReq").setAttribute("aria-pressed",st.showReq);$("reqHint").hidden=!st.showReq||!!ui.sel;$("g2").classList.toggle("rq",st.showReq);
+  $("g2").innerHTML=M.map((sm,i)=>col(i,sm.map(([id])=>{const miss=C[id].r.filter(p=>!A.has(p));if(!lvOK(id,A))miss.push("L"+C[id].lv);const stt=F[id]||(st.prer&&miss.length?"lock":"av");
+    return card(2,id,stt,{miss,tag:tg[id],tc:tc[id],op:opN[id]||0,ab:st.showReq&&C[id].d.length?C[id].d.length:0})}).join(""),`<div class="gh ${i+1===st.niv?"now":""}" title="${i+1}° semestre">${R[i]}</div>`)).join("");
+  $("simsL").innerHTML=sims.length?'<b style="color:var(--mute);font-weight:500">Simulados:</b>'+sims.map((x,i)=>`<span>${bdg(TG[i],i)}${esc(plab(P[i]))}</span>`).join(""):'<span style="color:var(--mute)">Aún no simulas semestres</span>';
+  /* simulación */
+  $("misN").textContent=`${st.scen.length} simulaci${st.scen.length===1?"ón":"ones"}`;
+  $("scn").innerHTML=st.scen.map((c,j)=>{const e=evalS(c.sims);return `<div class="sc ${j===st.cur?"on":""}" ><button type="button" data-sc="${j}" aria-pressed="${j===st.cur}" style="all:unset;cursor:pointer;display:grid;gap:2px;position:absolute;inset:0;padding:12px 14px;border-radius:6px"><b>${esc(c.n)}</b><small>${c.sims.length} periodo${c.sims.length===1?"":"s"} · egreso ${esc(e.lab)}</small></button><span class="ic"><button type="button" class="st ${st.fav===j?"fv":""}" data-fav="${j}" aria-label="Marcar ${esc(c.n)} como favorita" aria-pressed="${st.fav===j}">★</button>${st.scen.length>1?`<button type="button" data-del-sc="${j}" aria-label="Eliminar ${esc(c.n)}">×</button>`:""}</span></div>`}).join("")+'<button type="button" class="sc nw" id="scNew">+ Nueva simulación</button>';
+  if(document.activeElement!==$("scName"))$("scName").value=st.scen[st.cur].n;
+  $("sum").innerHTML=`<div><b>${Math.round(A.size/T*100)}%</b>avance proyectado</div><div><b>${esc(ev.lab)}</b>egreso estimado</div><div><b>${ev.n??"—"}</b>semestres más</div><div><b>${sumSCT([...A])}</b>SCT aprobados</div>`;
+  const cl=curList(),defd=cl.filter(id=>st.hoyR[id]).length;
+  if(ui.open===null)ui.open=defd<cl.length?"hoy":(sims.length?sims.length-1:"hoy");
+  if(typeof ui.open==="number"&&ui.open>=sims.length)ui.open=sims.length?sims.length-1:"hoy";
+  const hoyO=ui.open==="hoy";
+  let h=`<div class="it ${hoyO?"open":""}"><button type="button" class="ih" data-op="hoy" aria-expanded="${hoyO}"><span class="bd h">Hoy</span><b>${esc(plab({y:st.anio,t:st.per}))}</b><span class="mt">${defd}/${cl.length} definidos</span><span class="chev"></span></button>`;
+  if(hoyO)h+=`<div class="ib">${cl.length?`<p class="note">Estos son los ramos que marcaste como “Cursando ahora”. Marca cómo te fue; lo que dejes “Sin definir” queda pendiente.</p>`+cl.map(id=>{const e=st.hoyR[id]||"";return `<div class="row"><div class="nm">${esc(C[id].n)}${kv(id)}</div><span class="seg" data-b="${id}"><button type="button" class="o ${e==="ok"?"on":""}" data-v="ok">Aprobado</button><button type="button" class="r ${e==="bad"?"on":""}" data-v="bad">Reprobado</button><button type="button" class="n ${!e?"on":""}" data-v="">Sin definir</button></span></div>`}).join(""):'<p class="note">No marcaste ramos como “Cursando ahora”. Vuelve a “Mi avance” y toca dos veces los ramos que tienes inscritos este semestre.</p>'}</div>`;
+  h+="</div>";
+  h+=sims.map((x,i)=>{const op=ui.open===i,ids=Object.keys(x.plan),full=isFull(x),av=op?avail(sims,i):[];
+    const elim=ids.filter(id=>x.plan[id]==="bad"&&opp(sims,id,i)>=2),third=ids.filter(id=>opp(sims,id,i)>=3),nb=ids.filter(id=>x.plan[id]==="bad").length;
+    const exL=x.t?ids.map(id=>[id,exWhy(sims,i,id)]).filter(e=>e[1].length):[],over=x.t&&sumSCT(ids)>st.maxC,exN=exL.length+(over?1:0);
+    let o=`<div class="it ${op?"open":""}"><button type="button" class="ih" data-op="${i}" aria-expanded="${op}">${bdg(TG[i],i,1)}<b>${esc(plab(P[i]))}</b>${elim.length?'<span class="dot">Causal de eliminación</span>':""}${x.ex?`<span class="exb2">Con excepciones${exN?` · ${exN}`:""}</span>`:""}<span class="mt">${ids.length} ramo${ids.length===1?"":"s"} · <span class="${sumSCT(ids)>st.maxC?"sctw":""}">${sumSCT(ids)} SCT</span>${nb?` · ${nb} reprob.`:""}</span><span class="chev"></span></button>`;
+    if(!op)return o+"</div>";
+    const nv=lvl(approvedBefore(sims,i)),orden=x.t&&st.prer&&!full&&ids.some(id=>C[id].s>nv)&&av.some(id=>C[id].s===nv);
+    o+=`<div class="ib">${x.t?`<div class="exr"><button type="button" class="sw sm" data-ex="${i}" aria-pressed="${!!x.ex}"><i></i>Planificar con excepciones</button><span>${x.ex?"Puedes inscribir cualquier ramo pendiente y superar los créditos; luego pide autorización a la Escuela.":"Para ramos sin prerrequisitos, de otro semestre o con sobrecarga, con autorización de la Escuela."}</span></div>`:""}${x.ex&&exN?`<div class="note ex"><b>Necesitas autorización de la Dirección de Escuela para:</b><ul>${exL.map(([id,w])=>`<li><b>${esc(C[id].n)}</b>: ${esc(w.join("; "))}</li>`).join("")}${over?`<li><b>Sobrecarga</b>: ${sumSCT(ids)} SCT, sobre el máximo de ${st.maxC}</li>`:""}</ul><button type="button" class="btn" data-sol="${i}">Redactar solicitud</button></div>`:""}${!x.t?'<p class="note">TAI: máximo 1 ramo, solo uno reprobado el semestre anterior. Depende de la oferta de la temporada.</p>':""}${elim.length?`<p class="note bad">Causal de eliminación (Art. 52): ${elim.map(id=>esc(C[id].n)).join(", ")} reprobado en ${elim.some(id=>opp(sims,id,i)>=3)?"tercera":"segunda"} oportunidad.${elim.some(id=>opp(sims,id,i)<3)?" Se puede pedir una tercera oportunidad excepcional.":""}</p>`:""}${third.length&&!elim.length?`<p class="note">Tercera oportunidad excepcional: ${third.map(id=>esc(C[id].n)).join(", ")}.</p>`:""}${orden?`<p class="note">Art. 41: primero inscribe los ramos disponibles de tu nivel (${nv}° semestre).</p>`:""}`;
+    const plan=ids.map(id=>{const r=x.plan[id],n=opp(sims,id,i);return `<div class="ci pt${x.t&&x.ex&&exL.some(e=>e[0]===id)?" exc":""}">${esc(C[id].n)}${kv(id)}${(x.t&&x.ex&&exL.some(e=>e[0]===id))||n>1?`<small>${x.t&&x.ex&&exL.some(e=>e[0]===id)?"Excepción":""}${(x.t&&x.ex&&exL.some(e=>e[0]===id))&&n>1?" · ":""}${n>1?`${["","primera","segunda","tercera"][n]||n+"ª"} oportunidad`:""}</small>`:""}<button type="button" class="x" data-s="${i}" data-del="${id}" aria-label="Quitar ${esc(C[id].n)}">×</button>${ELEC.includes(id)?`<input type="text" class="en" data-en="${id}" maxlength="40" placeholder="Nombre del electivo" value="${esc(st.eN[id]||"")}" aria-label="Nombre del electivo">`:""}<span class="seg" data-s="${i}" data-id="${id}"><button type="button" class="o ${r==="ok"?"on":""}" data-v="ok">Aprobado</button><button type="button" class="r ${r==="bad"?"on":""}" data-v="bad">Reprobado</button></span></div>`}).join("")||'<p class="emp">Aún no agregas ramos a este periodo.</p>';
+    const disp=av.map(id=>`<div class="ci">${esc(C[id].n)}${kv(id)}${wasBad(sims,id,i)?'<small>Por recuperar</small>':""}${x.ex&&x.t&&exWhy(sims,i,id).length?`<small class="exw">Excepción: ${esc(exWhy(sims,i,id).join("; "))}</small>`:""}<button type="button" class="ag" data-s="${i}" data-add="${id}" ${fits(x,id)?"":"disabled"}>${fits(x,id)?"Agregar":x.t?`Excede ${st.maxC} SCT`:"Máx. 1 ramo"}</button></div>`).join("")||`<p class="emp">${x.t?"No hay ramos disponibles en este periodo.":"No hay ramos reprobados el semestre anterior."}</p>`;
+    if(x.t&&!x.ex&&sumSCT(ids)>st.maxC)o+=`<p class="note bad">Este periodo suma ${sumSCT(ids)} SCT: supera el máximo de ${st.maxC} SCT por semestre.</p>`;
+    o+=`<div class="pz"><div class="pa"><h4>Plan del semestre · ${x.t?`${sumSCT(ids)}/${st.maxC} SCT`:`${ids.length}/1 ramo`}</h4>${plan}</div><div class="pa"><h4>Cursos disponibles · ${av.length}</h4><div class="lst">${disp}</div></div></div><div class="rmv"><button type="button" class="lnkb" data-rm="${i}">Quitar ${x.t?"semestre":"TAI"}</button></div>`;
+    return o+"</div></div>"}).join("");
+  $("acc").innerHTML=h;
+  $("addV").disabled=!!sims.length&&!sims.at(-1).t;
+  if($("sctg").dataset.f!==PK){$("sctg").innerHTML=ALL.map(id=>`<label><span>${esc(C[id].n0)}</span><input type="number" min="1" max="30" data-sct="${id}" aria-label="SCT de ${esc(C[id].n0)}"></label>`).join("");$("sctg").dataset.f=PK}
+  $("sctg").querySelectorAll("input").forEach(i=>{if(document.activeElement!==i)i.value=SCT(i.dataset.sct)});
+  $("niv").value=st.niv;$("max").value=st.maxC;$("prer").checked=st.prer;$("anual").checked=st.anual;
+  /* resultado */
+  const nB=ALL.filter(id=>F[id]==="bad").length;
+  const ideal=idealLab(),atr=ev.n!=null?ev.n-(NS+1-st.niv):null;
+  $("kAv").textContent=Math.round(A.size/T*100)+"%";$("kAp").textContent=A.size;$("kApL").textContent=`de ${T} ramos aprobados`;
+  $("kAt").textContent=atr==null?"—":atr<=0?"Al día":`+${atr} sem.`;$("kAtL").textContent=`plan ideal: egreso ${ideal}`;
+  $("kAvgW").hidden=!avg;$("kAvg").textContent=avg||"—";
+  $("kEg").textContent=ev.lab;$("kEgL").textContent=ev.done?"malla completa":ev.pj?`egreso estimado · ${ev.n} semestre${ev.n===1?"":"s"} más`:"no se puede proyectar";
+  $("rT").textContent=ev.done?"Completas la malla":ev.pj?(st.name?`${st.name}, egresarías el `:"Egresarías el ")+ev.lab:"No se pudo proyectar el egreso";
+  $("rL").textContent=`Viendo “${st.scen[st.cur].n}”${nB?` · ${nB} ramo${nB>1?"s":""} por recuperar`:""}.`;
+  const es=st.scen.map(c=>({c,...evalS(c.sims)})),ns=es.filter(e=>e.n!=null).map(e=>e.n),mn=ns.length?Math.min(...ns):null,mx=Math.max(1,...ns,NS+1-st.niv);
+  $("pcs").innerHTML=es.map((e,j)=>{const d=e.n!=null?e.n-(NS+1-st.niv):null,rb=e.c.sims.reduce((a,x)=>a+Object.values(x.plan).filter(v=>v==="bad").length,0);
+    return `<button type="button" class="pc ${j===st.cur?"on":""}" data-pc="${j}" aria-pressed="${j===st.cur}">${es.length>1&&e.n!=null&&e.n===mn?'<span class="fl">Más rápido</span>':""}${st.fav===j?'<span class="fl" style="right:auto;left:auto;position:static;justify-self:start;background:#fff3c4;color:#9a6b00;margin-bottom:4px">★ Favorita</span>':""}<span class="nm">${esc(e.c.n)}</span><span class="eg">${esc(e.lab)}</span><span class="br"><i style="width:${(e.n||0)/mx*100}%;background:var(--y${j%5+1})"></i></span><span class="mt">${e.n!=null?`${e.n} semestre${e.n===1?"":"s"} más · ${e.c.sims.length} simulado${e.c.sims.length===1?"":"s"}${rb?` · ${rb} reprob.`:""}`:"No se puede proyectar"}</span>${d!=null?`<span class="ad ${d>0?"l":"g"}">${d>0?`${d} semestre${d>1?"s":""} de atraso`:"Al día con la malla"}</span>`:""}</button>`}).join("")
+    +'<button type="button" class="pc" data-pc="new" style="place-content:center;justify-items:center;border-style:dashed;color:var(--pri);min-height:120px"><span class="nm">+ Nueva simulación</span></button>';
+  $("recs").innerHTML=recs(sims,A,ev);
+  $("side").style.setProperty("--n",es.length);
+  $("side").innerHTML=es.map((e,j)=>{const P2=periods(e.c.sims),T2=tags(e.c.sims);
+    const blk=(lab,ids,cls,bd,st2)=>`<div class="sb ${cls}"><div class="sbh">${bd}<span>${esc(lab)}</span><small>${ids.length} ramo${ids.length===1?"":"s"} · ${sumSCT(ids)} SCT</small></div>${ids.map(id=>`<div class="sbi ${st2?st2(id):""}"><i style="background:var(--y${Math.floor((C[id].s-1)/2)+1})"></i>${esc(C[id].n)}<small>${R[C[id].s-1]} · ${SCT(id)} SCT</small></div>`).join("")||'<div class="sbi" style="color:var(--mute)">Sin ramos</div>'}</div>`;
+    return `<div class="sdc ${j===st.cur?"on":""}"><button type="button" class="sdh" data-pc="${j}"><b>${st.fav===j?"★ ":""}${esc(e.c.n)}</b><span>${esc(e.lab)}${e.n!=null?` · ${e.n} sem.`:""}</span></button>`
+      +e.c.sims.map((x,i)=>blk(plab(P2[i]),Object.keys(x.plan),"",bdg(T2[i],i),id=>x.plan[id]==="bad"?"bad":"")).join("")
+      +(e.pj||[]).map(q=>blk(plab(q),q.ids,"pj",'<span class="bd" style="min-width:26px;height:20px;font-size:10px;background:var(--soft);color:var(--mute)">Auto</span>')).join("")+`</div>`}).join("");
+  $("roadT").textContent=`El camino de “${st.scen[st.cur].n}”`;
+  const stp=(lab,badge,chips,cls)=>`<div class="stp ${cls||""}"><div class="hd">${badge}<b>${esc(lab)}</b></div><div class="cs">${chips||'<span class="cp">Sin ramos</span>'}</div></div>`;
+  $("road").innerHTML=stp(plab({y:st.anio,t:st.per}),'<span class="bd h">Hoy</span>',cl.map(id=>`<span class="cp ${st.hoyR[id]||"cur"}">${esc(C[id].n)}</span>`).join(""))
+    +sims.map((x,i)=>stp(plab(P[i]),bdg(TG[i],i,1),Object.keys(x.plan).map(id=>`<span class="cp ${x.plan[id]==="bad"?"bad":"ok"}">${esc(C[id].n)}</span>`).join(""))).join("")
+    +(ev.pj||[]).map(q=>stp(plab(q),'<span class="bd" style="background:var(--soft);color:var(--mute)">Auto</span>',q.ids.map(id=>`<span class="cp pj">${esc(C[id].n)}</span>`).join(""),"pj")).join("")
+    +(ev.n!=null?stp("¡Egreso!",'',`<span class="cp ok">${esc(ev.lab)}</span>`,"end"):"");
+  /* informe para imprimir / PDF */
+  const today=new Date().toLocaleDateString("es-CL",{day:"numeric",month:"long",year:"numeric"});
+  const HD=`<div class="top2"></div><div class="hd2"><div><h1>Simulación de semestres</h1><p class="sub">${esc(st.name||"")}${st.name?" · ":""}${esc(PLANS[st.plan].t)} · ${esc(today)}</p></div>
+  <div class="rk"><div><b>${Math.round(A.size/T*100)}%</b><span>avance (${esc(st.scen[st.cur].n)})</span></div><div><b>${baseOK().size} de ${T}</b><span>ramos aprobados hoy</span></div><div><b>${sumSCT([...baseOK()])}</b><span>SCT aprobados</span></div>${avg?`<div><b>${avg}</b><span>promedio</span></div>`:""}<div><b>${esc(ev.lab)}</b><span>egreso estimado</span></div></div></div>`;
+  const VIS=st.scen.map((c,ci)=>{const e=evalS(c.sims),P2=periods(c.sims),T2=tags(c.sims),YC=["#d59a16","#c4582b","#6f8f2e","#3a76a8","#a8445e","#7a6450"];
+    const S2={},lg=[];
+    ALL.forEach(id=>{const b0=be(id);if(b0)S2[id]={k:b0}});
+    c.sims.forEach((x,i)=>{const ids=Object.keys(x.plan);lg.push(`<span class="s" style="--c:${scol(i)}">${T2[i]} · ${esc(plab(P2[i]))} · ${sumSCT(ids)} SCT</span>`);ids.forEach(id=>{S2[id]={k:x.plan[id]==="bad"?"simb":"sim",t:T2[i],c:scol(i)}})});
+    (e.pj||[]).forEach((q,k)=>{lg.push(`<span><i style="border:1px dashed #b8afa0"></i>P${k+1} · ${esc(plab(q))} · ${sumSCT(q.ids)} SCT</span>`);q.ids.forEach(id=>{S2[id]={k:"pj",t:"P"+(k+1),c:"#a39a8a"}})});
+    const lab={ok:"Aprobado",bad:"Reprobado",cur:"Cursando",sim:"Simulado",simb:"Reprobado (sim.)",pj:"Proyectado"};
+    const grid=M.map((sm,i)=>`<div style="--y:${YC[Math.floor(i/2)%6]}"><div class="ch">${R[i]} · ${i+1}° sem.</div>${sm.map(([id])=>{const x=S2[id]||{k:""};
+      return `<div class="cd ${x.k}" style="--c:${x.c||"#2f6f9f"}">${x.t?`<i>${x.t}</i>`:""}<b>${esc(C[id].n)}</b><small>${SCT(id)} SCT${x.k?` · ${lab[x.k]}`:""}</small></div>`}).join("")}</div>`).join("");
+    return `<section class="sc2"><h2>${st.fav===ci?"★ ":""}${esc(c.n)}<small>Egreso estimado: ${esc(e.lab)}${e.n!=null?` · ${e.n} semestre${e.n===1?"":"s"} más`:""}</small></h2>
+      <div class="lg2"><span><i style="background:#e9f2df;border:1px solid #3d7a2f"></i>Aprobado</span><span><i style="background:#e6eff6;border:1px dashed #2f6f9f"></i>Cursando ${esc(plab({y:st.anio,t:st.per}))}</span><span><i style="background:#fde9e7;border:1px solid #d1304b"></i>Reprobado</span>${lg.join("")}<span><i style="border:1px solid #e6dfd0"></i>Pendiente</span></div>
+      <div class="mg" style="--ns:${NS}">${grid}</div></section>`}).join("");
+  const TAB=st.scen.map((c,ci)=>{const e=evalS(c.sims),P2=periods(c.sims),T2=tags(c.sims);
+    const per=(lab,col,ids,stt,cls)=>{const o=ids.slice().sort((a,b)=>C[a].s-C[b].s);if(!o.length)return `<tr class="${cls||""}" style="--c:${col}"><td class="pe"><span>${esc(lab)}</span></td><td colspan="4">Sin ramos</td></tr><tr class="gap"><td colspan="5"></td></tr>`;
+      return o.map((id,k)=>`<tr class="${cls||""}" style="--c:${col}">${k?"<td></td>":`<td class="pe"><span>${esc(lab)}</span></td>`}<td>${esc(C[id].n)}</td><td>${C[id].s}° (${R[C[id].s-1]})</td><td class="num">${SCT(id)}</td><td class="${stt(id).startsWith("Reprobado")?"bad":stt(id).startsWith("Aprobado")?"okc":""}">${stt(id)}</td></tr>`).join("")+`<tr class="tot" style="--c:${col}"><td></td><td>Total del periodo</td><td>${o.length} ramo${o.length===1?"":"s"}</td><td class="num">${sumSCT(o)} SCT</td><td></td></tr><tr class="gap"><td colspan="5"></td></tr>`};
+    return `<section class="sc3"><h2>${st.fav===ci?"★ ":""}${esc(c.n)}<small>Egreso estimado: ${esc(e.lab)}${e.n!=null?` · ${e.n} semestre${e.n===1?"":"s"} más`:""}</small></h2><table><thead><tr><th>Periodo</th><th>Ramo</th><th>Nivel</th><th class="num">SCT</th><th>Estado</th></tr></thead><tbody>`
+      +per(plab({y:st.anio,t:st.per})+" · en curso","#2f6f9f",curList(),id=>({ok:"Aprobado",bad:"Reprobado"})[st.hoyR[id]]||"Cursando")
+      +c.sims.map((x,i)=>per(`${T2[i]} · ${plab(P2[i])}`,scol(i),Object.keys(x.plan),id=>(x.plan[id]==="bad"?"Reprobado":"Aprobado")+(x.t&&x.ex&&exWhy(c.sims,i,id).length?" (excepción)":""))).join("")
+      +(e.pj||[]).map((q,k)=>per(`P${k+1} · ${plab(q)}`,"#b8afa0",q.ids,()=>"Proyectado","pj")).join("")+`</tbody></table></section>`}).join("");
+  const FT=`<p class="ft">Malla referencial; verifica siempre con tu Escuela. Creado por Vicente Matte · Estudiante de UCN.</p>`;
+  $("rep").innerHTML=`<div class="rt">${HD}${TAB}</div><div class="rv">${HD}${VIS}${FT}</div>`;
+  /* pie */
+  $("pb").style.width=(st.step===1?okB.size:A.size)/T*100+"%";
+  $("fst").innerHTML=st.step===4?`Explorando ${esc(PLANS[st.plan].t)}`:st.step===1?`<b>${rawOK().size}</b> de ${T} aprobados · <b>${curList().length}</b> cursando ahora · vas en <b>${nv0}° semestre</b>`:st.step===2?`${esc(st.scen[st.cur].n)} · egreso <b>${esc(ev.lab)}</b>`:"";
+  if(st.step===4)renderX();
+  drawSel();save();
+}
+
+/* ---------- eventos ---------- */
+const go=n=>{if(st.step===1&&n>1&&st.niv!==Math.min(NS,lvl(rawOK())))act(()=>{st.niv=Math.min(NS,lvl(rawOK()))});
+  if(n===2&&!S().length)act(()=>{S().push({t:1,plan:{}})});ui.sel=null;st.step=n;render();try{scrollTo(0,0)}catch(e){}};
+$("steps").addEventListener("click",e=>{const b=e.target.closest("button[data-go]");if(b)go(+b.dataset.go)});
+$("next").addEventListener("click",()=>go(Math.min(3,st.step+1)));
+$("back").addEventListener("click",()=>go(st.step===4?2:Math.max(1,st.step-1)));
+const PF=["est","hoyR","scen","cur","fav","notas","sct","eN","niv"];
+$("plan").addEventListener("change",e=>{const k=e.target.value==="a"?"a":"n";if(k===st.plan)return;
+  act(()=>{const bp={...(st.byPlan||{})};bp[st.plan]=JSON.parse(JSON.stringify(Object.fromEntries(PF.map(f=>[f,st[f]]))));const sv=bp[k],d=def();
+    const o={...st,plan:k,byPlan:bp};PF.forEach(f=>o[f]=sv?sv[f]:d[f]);st=norm(o)});
+  ui.open=null;ui.sel=null;delete $("sctg").dataset.f;render()});
+$("per").addEventListener("change",e=>act(()=>{st.per=+e.target.value===1?1:2}));
+$("anio").addEventListener("change",e=>{const v=parseInt(e.target.value,10);if(isNaN(v))return render();act(()=>{st.anio=Math.min(2045,Math.max(2000,v))})});
+$("g1").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.lv){const lv=+b.dataset.lv,full=ALL.every(id=>C[id].s<=lv?st.est[id]==="ok":st.est[id]!=="ok");
+    act(()=>ALL.forEach(id=>{if(C[id].s<lv||(C[id].s===lv&&!full))st.est[id]="ok";else if(st.est[id]==="ok"||C[id].s===lv)delete st.est[id]}));return}
+  const id=b.dataset.id;if(!id)return;
+  act(()=>{const v=st.est[id];if(!v){st.est[id]="ok";const up=x=>C[x].r.forEach(p=>{if(st.est[p]!=="ok"){st.est[p]="ok"}up(p)});up(id)}else if(v==="ok")st.est[id]="cur";else if(v==="cur"){st.est[id]="bad";delete st.hoyR[id]}else delete st.est[id]});
+  $("g1").querySelector(`[data-id="${id}"]`)?.focus()});
+$("hiOk").addEventListener("click",()=>{const v=$("hiName").value.trim().slice(0,30);if(v)act(()=>{st.name=v})});
+$("hiName").addEventListener("keydown",e=>{if(e.key==="Enter")$("hiOk").click()});
+$("hiNo").addEventListener("click",()=>act(()=>{st.askName=false}));
+$("swReq").addEventListener("click",()=>{st.showReq=!st.showReq;ui.sel=null;render()});
+$("g2").addEventListener("click",e=>{const b=e.target.closest(".mc");if(!b||!st.showReq)return;ui.sel=ui.sel===b.dataset.id?null:b.dataset.id;
+  b.setAttribute("aria-pressed",ui.sel===b.dataset.id);$("reqHint").hidden=!!ui.sel;drawSel()});
+$("selb").addEventListener("click",e=>{if(e.target.closest("#selX")){ui.sel=null;$("reqHint").hidden=!st.showReq;drawSel()}});
+if(window.ResizeObserver){const ro=new ResizeObserver(()=>drawSel());ro.observe($("g2"));const ro2=new ResizeObserver(()=>drawX());ro2.observe($("g3"))}
+/* ---------- explorar malla ---------- */
+const xs={sel:null,full:true,mine:false,q:""};
+const anc=id=>{const s=new Set(),go=x=>C[x].r.forEach(p=>{if(!s.has(p)){s.add(p);go(p)}});go(id);return s};
+const desc=id=>{const s=new Set(),go=x=>C[x].d.forEach(d=>{if(!s.has(d)){s.add(d);go(d)}});go(id);return s};
+const depth=id=>{let m=0;C[id].d.forEach(d=>{m=Math.max(m,1+depth(d))});return m};
+function renderX(){const g=$("g3");g.style.gridTemplateColumns=`repeat(${NS},minmax(118px,1fr))`;
+  g.innerHTML=M.map((sm,i)=>`<div style="--yc:var(--y${Math.floor(i/2)%6+1})"><div class="gh">${R[i]} · ${i+1}° sem.</div>${sm.map(([id])=>{const e=xs.mine?be(id):"",nd=C[id].d.length;
+    return `<button type="button" class="mc${e==="ok"?" xok":""}" data-x="${id}" aria-pressed="${xs.sel===id}"><span>${esc(C[id].n)}</span><span class="stt">${SCT(id)} SCT${C[id].an?" · Anual":""}${C[id].lv?` · req. ${C[id].lv}° nivel`:""}${e==="ok"?" · ✓":""}</span>${nd?`<span class="xn">→${nd}</span>`:""}</button>`}).join("")}</div>`).join("");
+  document.querySelectorAll(".xseg button").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.xm==="1")===xs.full));
+  $("xMine").setAttribute("aria-pressed",xs.mine);drawX()}
+function drawX(){const g=$("g3");if(!g)return;if(xs.sel&&!C[xs.sel])xs.sel=null;g.querySelector("svg.lnk")?.remove();
+  g.querySelectorAll(".xsel,.xa,.xd,.x1,.xhit").forEach(x=>x.classList.remove("xsel","xa","xd","x1","xhit"));
+  const f=x=>g.querySelector(`[data-x="${x}"]`),q=xs.q.trim().toLowerCase();
+  if(q)ALL.forEach(id=>{if(C[id].n.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").includes(q.normalize("NFD").replace(/[\u0300-\u036f]/g,"")))f(id)?.classList.add("xhit")});
+  const id=xs.sel;g.classList.toggle("foc",!!id);infoX();if(!id)return;
+  const A=xs.full?anc(id):new Set(C[id].r),D=xs.full?desc(id):new Set(C[id].d);
+  f(id)?.classList.add("xsel");A.forEach(x=>f(x)?.classList.add("xa"));D.forEach(x=>f(x)?.classList.add("xd"));C[id].r.forEach(x=>f(x)?.classList.add("x1"));C[id].d.forEach(x=>f(x)?.classList.add("x1"));
+  if(!g.offsetWidth)return;const gr=g.getBoundingClientRect(),pos=x=>{const r=f(x)?.getBoundingClientRect();return r?{l:r.left-gr.left,r:r.right-gr.left,y:r.top-gr.top+r.height/2}:null};
+  const path=(a,b,c,m,w)=>{if(!a||!b)return"";const x1=a.r+2,x2=b.l-7,dx=Math.max(18,(x2-x1)/2);return `<path d="M${x1},${a.y} C${x1+dx},${a.y} ${x2-dx},${b.y} ${x2},${b.y}" stroke="${c}" stroke-width="${w}" fill="none" marker-end="url(#${m})" opacity="${w>2?1:.75}"/>`};
+  let d="";const inA=new Set([...A,id]),inD=new Set([...D,id]);
+  inA.forEach(c=>C[c].r.forEach(p=>{if(A.has(p))d+=path(pos(p),pos(c),"var(--cu)","xI",c===id?2.6:1.8)}));
+  inD.forEach(p=>C[p].d.forEach(c=>{if(D.has(c))d+=path(pos(p),pos(c),"var(--op)","xO",p===id?2.6:1.8)}));
+  g.insertAdjacentHTML("afterbegin",`<svg class="lnk" width="${g.scrollWidth}" height="${g.scrollHeight}" aria-hidden="true"><defs><marker id="xI" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L8,4L0,8z" fill="var(--cu)"/></marker><marker id="xO" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L8,4L0,8z" fill="var(--op)"/></marker></defs>${d}</svg>`)}
+function infoX(){const id=xs.sel,el=$("xi");
+  const li=ids=>`<div class="xli">${[...ids].sort((a,b)=>C[a].s-C[b].s).map(x=>`<button type="button" data-x="${x}" style="--c:var(--y${Math.floor((C[x].s-1)/2)%6+1})"><i></i>${esc(C[x].n)}<small>${R[C[x].s-1]} · ${SCT(x)} SCT</small></button>`).join("")}</div>`;
+  if(!id){const key=ALL.filter(x=>C[x].d.length).sort((a,b)=>nReach(b)-nReach(a)).slice(0,6);
+    el.innerHTML=`<h2>¿Cómo leer tu malla?</h2><p class="xm">Toca un ramo y verás en <b style="color:var(--cu)">naranjo</b> todo lo que debes aprobar antes y en <b style="color:var(--op)">azul</b> todo lo que te abre. El número “→” indica cuántos ramos abre directamente.</p>
+    <div class="xst"><div><b>${T}</b><span>ramos en la malla</span></div><div><b>${sumSCT(ALL)}</b><span>créditos SCT</span></div><div><b>${NS}</b><span>semestres</span></div><div><b>${ALL.filter(x=>!C[x].r.length&&!C[x].lv).length}</b><span>sin prerrequisitos</span></div></div>
+    <h3>Ramos clave: los que más destraban</h3>${li(key).replace(/<small>/g,m=>m)}
+    <p class="xnote" style="margin-top:12px">Consejo: si atrasas un ramo clave, se atrasa toda su cadena. Priorízalos al inscribir.</p>`;return}
+  const A=anc(id),D=desc(id),c=C[id],y=Math.floor((c.s-1)/2)%6+1,e=be(id),dp=depth(id);
+  const you=e==="ok"?'<span class="xyou" style="background:var(--okbg);color:var(--ok)">Ya lo aprobaste</span>':e==="cur"?'<span class="xyou" style="background:var(--insbg);color:var(--ins)">Lo estás cursando</span>':e==="bad"?'<span class="xyou" style="background:var(--badbg);color:var(--bad)">Por recuperar</span>':"";
+  el.innerHTML=`<div class="bar" style="--yc:var(--y${y})"></div><h2>${esc(c.n)}</h2><p class="xm">${R[c.s-1]} · ${c.s}° semestre · ${SCT(id)} SCT${c.an?" · se dicta una vez al año":""}</p>${you}
+  <div class="xst"><div><b style="color:var(--cu)">${A.size}</b><span>ramos antes en la cadena</span></div><div><b style="color:var(--op)">${D.size}</b><span>ramos que destraba</span></div></div>
+  ${c.lv?`<p class="xnote" style="margin-top:8px">Además pide tener aprobado el <b>${c.lv}° nivel completo</b>.</p>`:""}
+  <h3>Lo necesitas aprobar antes${xs.full?"":" (directo)"}</h3>${(xs.full?A:new Set(c.r)).size?li(xs.full?A:c.r):'<p class="xnote">No tiene prerrequisitos de ramos: puedes tomarlo apenas llegues a su nivel.</p>'}
+  <h3>Te abre${xs.full?" (toda la cadena)":" directamente"}</h3>${(xs.full?D:new Set(c.d)).size?li(xs.full?D:c.d):'<p class="xnote">No es prerrequisito de ningún ramo. Atrasarlo no bloquea otros.</p>'}
+  ${dp?`<p class="xnote" style="margin-top:12px">Su cadena sigue por <b>${dp} ramo${dp>1?"s":""} más</b> en fila: si lo atrasas un semestre, lo que depende de él también se corre.</p>`:""}
+  <div class="rowb" style="margin-top:14px"><button type="button" class="btn" id="xClr">Ver toda la malla</button></div>`}
+$("g3").addEventListener("click",e=>{const b=e.target.closest("[data-x]");if(!b)return;xs.sel=xs.sel===b.dataset.x?null:b.dataset.x;$("g3").querySelectorAll("[data-x]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.x===xs.sel));drawX()});
+$("xi").addEventListener("click",e=>{if(e.target.closest("#xClr")){xs.sel=null;drawX();return}const b=e.target.closest("[data-x]");if(!b)return;xs.sel=b.dataset.x;drawX();$("g3").querySelector(`[data-x="${xs.sel}"]`)?.scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"})});
+document.querySelector(".xseg").addEventListener("click",e=>{const b=e.target.closest("[data-xm]");if(b){xs.full=b.dataset.xm==="1";renderX()}});
+$("xMine").addEventListener("click",()=>{xs.mine=!xs.mine;renderX()});
+$("xq").addEventListener("input",e=>{xs.q=e.target.value;drawX()});
+$("xq").addEventListener("keydown",e=>{if(e.key!=="Enter")return;const h=$("g3").querySelector(".xhit");if(h){xs.sel=h.dataset.x;drawX();h.scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"})}});
+$("scn").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.fav!==undefined){act(()=>{st.fav=+b.dataset.fav});return}
+  if(b.dataset.delSc!==undefined){const j=+b.dataset.delSc;if(st.scen.length<2)return;if(!confirmDel(b))return;ui.open=null;act(()=>{st.scen.splice(j,1);if(st.cur>=j&&st.cur>0)st.cur--;if(st.fav>=j&&st.fav>0)st.fav--;st.cur=Math.min(st.cur,st.scen.length-1);st.fav=Math.min(st.fav,st.scen.length-1)});return}
+  if(b.dataset.sc!==undefined){const j=+b.dataset.sc;if(j!==st.cur){ui.open=null;act(()=>{st.cur=j})}return}
+  if(b.id==="scNew"){ui.open=null;act(()=>{const L="ABCDEFGHIJKLMNOPQRSTUVWXYZ";let k=st.scen.length,nm;do{nm="Simulación "+(k+1);k++}while(st.scen.some(c=>c.n===nm));st.scen.push({n:nm,sims:[{t:1,plan:{}}]});st.cur=st.scen.length-1})}});
+const confirmDel=b=>{if(b.dataset.arm){return true}b.dataset.arm=1;b.textContent="?";b.setAttribute("aria-label","Toca otra vez para eliminar");setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent="×"}},2500);return false};
+$("scName").addEventListener("change",e=>{const v=e.target.value.trim().slice(0,30)||st.scen[st.cur].n;act(()=>{st.scen[st.cur].n=v})});
+$("scDup").addEventListener("click",()=>{ui.open=null;act(()=>{st.scen.push({n:(st.scen[st.cur].n+" (copia)").slice(0,30),sims:JSON.parse(JSON.stringify(S()))});st.cur=st.scen.length-1})});
+$("acc").addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset;
+  if(d.op!==undefined){const k=d.op==="hoy"?"hoy":+d.op;ui.open=ui.open===k?-1:k;render();return}
+    if(d.ex!==undefined){const i=+d.ex;act(()=>{S()[i].ex=S()[i].ex?0:1});return}
+    if(d.sol!==undefined){openSol(+d.sol);return}
+    if(d.add!==undefined){const i=+d.s;act(()=>{if(fits(S()[i],d.add))S()[i].plan[d.add]=""});return}
+  if(d.del!==undefined){const i=+d.s;act(()=>{delete S()[i].plan[d.del]});return}
+  if(d.rm!==undefined){const i=+d.rm;ui.open=null;act(()=>{S().splice(i,1)});return}
+  if(d.v!==undefined){const p=t.parentElement;
+    if(p.dataset.b){const id=p.dataset.b;act(()=>{if(d.v)st.hoyR[id]=d.v;else delete st.hoyR[id]});return}
+    const i=+p.dataset.s,id=p.dataset.id;act(()=>{const pl=S()[i].plan;pl[id]=pl[id]===d.v?"":d.v})}});
+$("addS").addEventListener("click",()=>{ui.open=S().length;act(()=>{S().push({t:1,plan:{}})})});
+$("addV").addEventListener("click",()=>{const s=S();if(s.length&&!s.at(-1).t)return;ui.open=s.length;act(()=>{S().push({t:0,plan:{}})})});
+$("side").addEventListener("click",e=>{const b=e.target.closest("[data-pc]");if(!b)return;const j=+b.dataset.pc;if(j!==st.cur){ui.open=null;act(()=>{st.cur=j})}});
+$("pcs").addEventListener("click",e=>{const b=e.target.closest("[data-pc]");if(!b)return;const v=b.dataset.pc;
+  if(v==="new"){ui.open=null;act(()=>{const L="ABCDEFGHIJKLMNOPQRSTUVWXYZ";let k=st.scen.length,nm;do{nm="Simulación "+(k+1);k++}while(st.scen.some(c=>c.n===nm));st.scen.push({n:nm,sims:[{t:1,plan:{}}]});st.cur=st.scen.length-1;st.step=2});try{scrollTo(0,0)}catch(e){}return}
+  const j=+v;if(j!==st.cur){ui.open=null;act(()=>{st.cur=j})}});
+$("recs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.sug){const pj=proj(baseOK(),{y:st.anio,t:st.per});if(!pj)return;ui.open=null;
+    act(()=>{let nm="Simulación sugerida",k=2;while(st.scen.some(c=>c.n===nm))nm="Simulación sugerida "+k++;st.scen.push({n:nm,sims:pj.map(q=>({t:1,plan:Object.fromEntries(q.ids.map(id=>[id,""]))}))});st.cur=st.scen.length-1})}
+  if(b.dataset.go2){ui.open="hoy";go(2);setTimeout(()=>{try{$("acc").scrollIntoView()}catch(e){}},50)}});
+$("ngr").addEventListener("change",e=>{const i=e.target.closest("[data-nota]");if(!i)return;const v=parseFloat(String(i.value).replace(",","."));
+  act(()=>{if(isNaN(v))delete st.notas[i.dataset.nota];else st.notas[i.dataset.nota]=Math.round(Math.min(7,Math.max(1,v))*10)/10})});
+$("sctg").addEventListener("change",e=>{const i=e.target.closest("[data-sct]");if(!i)return;const v=parseInt(i.value,10);act(()=>{if(isNaN(v)||v===5)delete st.sct[i.dataset.sct];else st.sct[i.dataset.sct]=Math.min(30,Math.max(1,v))})});
+$("sctR").addEventListener("click",()=>act(()=>{st.sct={}}));
+$("acc").addEventListener("change",e=>{const i=e.target.closest("[data-en]");if(!i)return;const v=i.value.trim().slice(0,40);act(()=>{if(v)st.eN[i.dataset.en]=v;else delete st.eN[i.dataset.en]})});
+const tsv=()=>rowsExport().map(r=>r.map(c=>String(c).replace(/[\t\n]/g," ")).join("\t")).join("\n");
+const exMsg=t=>{$("exM").textContent=t;setTimeout(()=>{$("exM").textContent=""},4000)};
+$("exCp")?.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(tsv());exMsg("Copiado. Pégalo en Excel o Google Sheets.")}catch(e){exMsg("No se pudo copiar en este navegador.")}});
+$("exSave").addEventListener("click",()=>{openP("meP");setTimeout(()=>{try{$("bkCopy").focus()}catch(e){}},50)});
+const doPrint=m=>{document.body.dataset.pm=m;try{window.print()}catch(e){exMsg("Tu navegador no permitió imprimir aquí.")}};
+addEventListener("afterprint",()=>{delete document.body.dataset.pm});
+$("exV").addEventListener("click",()=>doPrint("v"));
+$("exT").addEventListener("click",()=>doPrint("t"));
+$("exCsv")?.addEventListener("click",()=>{const csv="\ufeff"+rowsExport().map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(";")).join("\r\n");
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="simulaciones.csv";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);exMsg("Si no se descargó, usa “Copiar para Excel”.")}catch(e){exMsg("Usa “Copiar para Excel”.")}});
+let shMode="";
+function openSol(i){const sims=S(),x=sims[i],P=periods(sims),ids=Object.keys(x.plan),ex=ids.map(id=>[id,exWhy(sims,i,id)]).filter(e=>e[1].length),tot=sumSCT(ids);
+  const txt=`Señor(a) Director(a) de Escuela:\n\nJunto con saludar, solicito autorización para inscribir en el ${plab(P[i])} las siguientes asignaturas en calidad de excepción:\n\n`+ex.map(([id,w])=>`- ${C[id].n} (${C[id].s}° semestre, ${SCT(id)} SCT): ${w.join("; ")}.`).join("\n")+(tot>st.maxC?`\n- Carga académica total de ${tot} SCT, superior al máximo de ${st.maxC} SCT por semestre.`:"")+`\n\nMotivo de la solicitud: ____________________\n\nQuedo atento(a) a su respuesta.\n\nSaludos cordiales,\n${st.name||"____________"}`;
+  shMode="sol";$("shT").textContent="Solicitud de excepción";$("shL").textContent="Borrador para enviar a la Dirección de Escuela. Completa el motivo y revísalo antes de enviarlo.";$("shC").value=txt;$("shGo").textContent="Copiar texto";$("shM").textContent="";openP("shP")}
+const openSh=m=>{shMode=m;const c=st.scen[st.cur];$("shT").textContent=m==="sh"?"Compartir simulación":"Importar simulación";
+  $("shL").textContent=m==="sh"?`Copia este código y envíalo. Quien lo pegue en “Importar” recibirá una copia de “${c.n}”.`:"Pega el código de una simulación que te compartieron.";
+  $("shC").value=m==="sh"?"MINASSIM1:"+btoa(unescape(encodeURIComponent(JSON.stringify({p:st.plan,n:c.n,sims:c.sims,eN:st.eN})))):"";$("shGo").textContent=m==="sh"?"Copiar código":"Importar";$("shM").textContent="";openP("shP")};
+$("scSh").addEventListener("click",()=>openSh("sh"));
+$("scIm").addEventListener("click",()=>openSh("im"));
+$("shGo").addEventListener("click",async()=>{const m=$("shM");
+  if(shMode==="sh"||shMode==="sol"){try{await navigator.clipboard.writeText($("shC").value);m.className="msg";m.textContent=shMode==="sol"?"Texto copiado.":"Código copiado."}catch(e){$("shC").select();m.className="msg";m.textContent="Selecciona el código y cópialo."}return}
+  try{const v=$("shC").value.trim();if(!v.startsWith("MINASSIM1:"))throw 0;const o=JSON.parse(decodeURIComponent(escape(atob(v.slice(10)))));
+    if(o.p&&o.p!==st.plan)throw 0;const tmp=norm({plan:st.plan,scen:[{n:o.n,sims:o.sims}]}).scen[0];ui.open=null;
+    act(()=>{let nm=tmp.n,k=2;while(st.scen.some(c=>c.n===nm))nm=(tmp.n+" "+k++).slice(0,30);st.scen.push({n:nm,sims:tmp.sims});st.cur=st.scen.length-1;for(const k2 in (o.eN||{}))if(ELEC.includes(k2)&&!st.eN[k2])st.eN[k2]=String(o.eN[k2]).slice(0,40)});
+    m.className="msg";m.textContent="Simulación importada.";setTimeout(closeP,700)}catch(e){m.className="msg e";m.textContent="Ese código no es válido."}});
+$("undo").addEventListener("click",()=>{const p=hist.pop();if(p){const k=PK;st=norm(JSON.parse(p));if(PK!==k)delete $("sctg").dataset.f;render()}});
+$("niv").addEventListener("change",e=>act(()=>{st.niv=+e.target.value}));
+$("max").addEventListener("change",e=>{const v=parseInt(e.target.value,10);if(isNaN(v))return render();act(()=>{st.maxC=Math.min(60,Math.max(5,v))})});
+$("prer").addEventListener("change",e=>act(()=>{st.prer=e.target.checked}));
+$("anual").addEventListener("change",e=>act(()=>{st.anual=e.target.checked}));
+/* paneles */
+let lastFocus=null;
+const openP=id=>{lastFocus=document.activeElement;$(id).hidden=false;$(id).querySelector("[data-close]").focus();if(id==="meP"){const us=users();
+    $("acList").innerHTML=Object.entries(us).sort((a,b)=>(b[1].l||0)-(a[1].l||0)).map(([k,x])=>`<button type="button" data-u="${esc(k)}"${k===user?' aria-current="true" style="border-color:var(--pri);color:var(--pri);font-weight:600"':""}>${esc(x.u||k)}${k===user?" · tú":""}</button>`).join("");
+    $("pName").value=st.name;$("bk").value="";$("bkMsg").textContent="";ui.resetArm=false;$("reset").textContent="Empezar de cero"}};
+const closeP=()=>{["meP","rules","shP"].forEach(i=>$(i).hidden=true);lastFocus?.focus?.()};
+$("meBtn").addEventListener("click",()=>openP("meP"));
+$("oRules").addEventListener("click",()=>{$("meP").hidden=true;openP("rules")});
+document.querySelectorAll(".ov").forEach(o=>o.addEventListener("click",e=>{if(e.target===o||e.target.closest("[data-close]"))closeP()}));
+addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(st.step===4&&xs.sel){xs.sel=null;drawX();return}if(!$("meP").hidden||!$("rules").hidden||!$("shP").hidden)closeP();else if(ui.sel){ui.sel=null;drawSel()}});
+$("pName").addEventListener("change",e=>{const v=e.target.value.trim().slice(0,30);if(!v)return;act(()=>{st.name=v});const us=users();if(us[user]){us[user].u=v;LS.set(UK,JSON.stringify(us))}});
+const code=()=>"MINASULS1:"+btoa(unescape(encodeURIComponent(JSON.stringify({...st,step:1}))));
+$("bkCopy").addEventListener("click",async()=>{const c=code();try{await navigator.clipboard.writeText(c);$("bkMsg").className="msg";$("bkMsg").textContent="¡Código copiado! Pégalo en WhatsApp o en un correo para ti."}catch(e){$("bk").value=c;$("bk").closest("details").open=true;$("bk").select();$("bkMsg").className="msg";$("bkMsg").textContent="Selecciona el código del recuadro y cópialo."}});
+$("bkLoad").addEventListener("click",()=>{const v=$("bk").value.trim();
+  try{const o=decodeBk(v);o.name=st.name;act(()=>{st=o});delete $("sctg").dataset.f;render();$("bkMsg").className="msg";$("bkMsg").textContent="Listo, restauramos tu avance."}
+  catch(e){$("bkMsg").className="msg e";$("bkMsg").textContent="Ese código no es válido."}});
+$("reset").addEventListener("click",()=>{if(!ui.resetArm){ui.resetArm=true;$("reset").textContent="¿Seguro? Toca otra vez";return}
+  ui.resetArm=false;closeP();ui.open=null;ui.sel=null;const k=st.name;act(()=>{st=norm({...def(),plan:st.plan,byPlan:{},name:k,askName:false})});delete $("sctg").dataset.f;try{scrollTo(0,0)}catch(e){}});
+addEventListener("claude:export",e=>e.detail.setRows("#g1",ALL.map(id=>({Semestre:C[id].s,Ramo:C[id].n,Estado:{ok:"Aprobado",bad:"Reprobado",cur:"Cursando"}[st.est[id]]||"Sin marcar",Prerrequisitos:C[id].r.map(p=>C[p].n).join(", ")}))));
+/* ---------- personas (sin contraseña) ---------- */
+const slug=n=>n.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30)||"persona";
+function showAuth(){const list=Object.entries(users()).sort((a,b)=>(b[1].l||0)-(a[1].l||0));
+  $("auth").hidden=false;$("aT").textContent=list.length?"¡Hola de nuevo!":"¡Hola!";
+  $("aL").textContent=list.length?"Elige tu nombre o escribe uno nuevo.":"Escribe tu nombre para empezar a simular tus semestres.";
+  $("aULw").hidden=!list.length;$("aUL").innerHTML=list.map(([k,x])=>`<button type="button" data-u="${esc(k)}">${esc(x.u||k)}</button>`).join("");
+  $("aM").textContent="";$("aU").value="";$("aBkM").textContent="";setTimeout(()=>{try{$("aU").focus()}catch(e){}},30)}
+$("aUL").addEventListener("click",e=>{const b=e.target.closest("[data-u]");if(b)enter(b.dataset.u)});
+function enter(u){user=u;LS.set(SK,u);const us=users();if(us[u]){us[u].l=Date.now();LS.set(UK,JSON.stringify(us))}
+  loadUser(u);if(!st.name)st.name=(us[u]&&us[u].u)||u;st.askName=false;$("auth").hidden=true;ui.open=null;ui.sel=null;hist.length=0;clean();render()}
+function createP(name){const k=slug(name),us=users();
+  if(!us[k]){const first=!Object.keys(us).length;us[k]={u:name,c:Date.now(),l:Date.now()};LS.set(UK,JSON.stringify(us));
+    const old=LS.get(KEY);if(first&&old&&!LS.get(DK(k)))LS.set(DK(k),old);
+    if(!LS.get(DK(k))){const d=def();d.name=name;d.askName=false;LS.set(DK(k),JSON.stringify(d))}}
+  return k}
+$("aF").addEventListener("submit",e=>{e.preventDefault();const n=$("aU").value.trim().slice(0,30);if(!n){$("aM").textContent="Escribe tu nombre.";return}enter(createP(n))});
+const decodeBk=v=>{v=v.trim();if(!v.startsWith("MINASULS1:"))throw 0;return norm(JSON.parse(decodeURIComponent(escape(atob(v.slice(10))))))};
+$("aBkGo").addEventListener("click",()=>{try{const o=decodeBk($("aBk").value),n=($("aU").value.trim()||o.name||"Persona").slice(0,30);
+    const k=createP(n);enter(k);st=o;st.name=n;st.askName=false;save();render();$("aBk").value=""}
+  catch(e){$("aBkM").className="msg e";$("aBkM").textContent="Ese código no es válido. Revisa que lo copiaste completo."}});
+$("logout").addEventListener("click",()=>{save();closeP();user=null;LS.del(SK);st=norm();render();showAuth()});
+$("acList").addEventListener("click",e=>{const b=e.target.closest("[data-u]");if(!b||b.dataset.u===user)return;save();closeP();enter(b.dataset.u)});
+/* ---------- tema ---------- */
+const getT=()=>LS.get("sim-theme")==="dark"?"dark":"light";
+function setT(t){document.documentElement.style.colorScheme=t;LS.set("sim-theme",t);document.querySelectorAll("#thm button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===t));requestAnimationFrame(drawSel)}
+$("thm").addEventListener("click",e=>{const b=e.target.closest("button[data-t]");if(b)setT(b.dataset.t)});
+setT(getT());
+/* ---------- inicio ---------- */
+if(hot?.data?.user&&users()[hot.data.user]){user=hot.data.user;st=norm(hot.data.st);clean();render()}
+else{const s=LS.get(SK);if(s&&users()[s])enter(s);else{render();showAuth()}}
+}
+</script>
+</body>
+</html>
