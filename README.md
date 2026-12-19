@@ -1,11 +1,13 @@
-# Simulador-de-semestres-ICM-# Estrato · simulador de semestres
+# Estrato · simulador de semestres
 
 Herramienta web para planificar tu avance en la carrera, semestre a semestre. Marcas los ramos que ya aprobaste, simulas los próximos semestres y ves cuándo egresarías.
 
-Hoy incluye la malla de **Ingeniería Civil de Minas de la Universidad de La Serena**, en dos versiones:
+Al entrar eliges tu universidad (UCN, ULS o UACh) y tu carrera en tarjetas; se puede cambiar después con «Cambiar carrera». Hoy incluye estas mallas:
 
-- **Plan nuevo** (10 semestres)
-- **Plan antiguo 2503** (12 semestres, con créditos oficiales, requisitos de nivel y ramos anuales)
+- **Ingeniería Civil de Minas, Universidad de La Serena**
+  - Plan nuevo (10 semestres)
+  - Plan antiguo 2503 (12 semestres, con créditos oficiales, requisitos de nivel y ramos anuales)
+- **Medicina Veterinaria, Universidad Austral de Chile** (10 semestres; créditos estimados, prerrequisitos aún por cargar)
 
 > **Herramienta independiente y no oficial.** No está afiliada a ninguna universidad. Verifica siempre tu situación académica con tu Escuela.
 
